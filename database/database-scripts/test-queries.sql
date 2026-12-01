@@ -1,0 +1,3 @@
+-- Team Algebra - Club Tracking System
+-- TODO: Test queries will be added after the schema is approved.
+-- Read-only checks preferred once tables exist; do not run anything destructive.
