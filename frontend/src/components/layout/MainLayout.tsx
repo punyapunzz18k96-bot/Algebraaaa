@@ -1,5 +1,16 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, FolderKanban, Users, CheckSquare, Camera, Calendar, FileText, BarChart3 } from 'lucide-react';
+import {
+  LayoutDashboard,
+  FolderKanban,
+  Users,
+  CheckSquare,
+  Camera,
+  Calendar,
+  FileText,
+  BarChart3,
+  Megaphone,
+  Bell,
+} from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -10,6 +21,8 @@ const navItems = [
   { to: '/meetings', label: 'Meetings', icon: Calendar },
   { to: '/documents', label: 'Documents', icon: FileText },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/announcements', label: 'Announcements', icon: Megaphone },
+  { to: '/notifications', label: 'Notifications', icon: Bell },
 ];
 
 export default function MainLayout() {
