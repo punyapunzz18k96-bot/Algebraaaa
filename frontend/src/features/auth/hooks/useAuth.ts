@@ -9,13 +9,24 @@ export function useAuth() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!user) return;
+
+    const handleActivity = () => authService.touchActivity();
+    window.addEventListener('click', handleActivity);
+    window.addEventListener('keydown', handleActivity);
+
     const interval = setInterval(() => {
-      if (user && !authService.getSession()) {
+      if (!authService.getSession()) {
         setUser(null);
         setSessionExpired(true);
       }
-    }, 30_000);
-    return () => clearInterval(interval);
+    }, 15_000);
+
+    return () => {
+      window.removeEventListener('click', handleActivity);
+      window.removeEventListener('keydown', handleActivity);
+      clearInterval(interval);
+    };
   }, [user]);
 
   const login = useCallback(async (credentials: LoginCredentials) => {

@@ -1,7 +1,19 @@
 import { useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { Hash, Building2, Phone, Calendar, ShieldCheck, Edit3, Users } from 'lucide-react';
+import {
+  Hash,
+  Building2,
+  Phone,
+  Calendar,
+  ShieldCheck,
+  Edit3,
+  Users,
+  CheckCircle2,
+  Clock,
+  FileText,
+} from 'lucide-react';
 import Breadcrumbs from '../../../components/navigation/Breadcrumbs';
+import RoleGuard from '../../../components/navigation/RoleGuard';
 import { authService } from '../../../services/authService';
 import { STUB_MEMBERS, type ClubMemberRecord } from './MemberDirectoryPage';
 import SkillManager, { type MemberSkill } from '../components/SkillManager';
@@ -25,7 +37,9 @@ export default function MemberProfilePage() {
     STUB_MEMBERS.find((m) => m.user_id === currentUser?.user_id) ||
     STUB_MEMBERS[1];
 
-  const isOwnProfile = !memberId || memberId === currentUser?.user_id || resolvedMember.user_id === 'usr-002';
+  const isOwnProfile = Boolean(
+    currentUser && (!memberId || memberId === currentUser.user_id) && resolvedMember.user_id === currentUser.user_id
+  );
 
   const [skills, setSkills] = useState<MemberSkill[]>(INITIAL_SKILLS);
   const [showEditForm, setShowEditForm] = useState(false);
@@ -42,7 +56,6 @@ export default function MemberProfilePage() {
     <div className="space-y-6">
       <Breadcrumbs />
 
-      {/* Profile Header & Core Details Card */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-100">
           <div>
@@ -73,7 +86,6 @@ export default function MemberProfilePage() {
           )}
         </div>
 
-        {/* Profile Fields Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-5 text-sm">
           <div className="flex items-start gap-3">
             <Hash className="w-4 h-4 text-indigo-600 mt-0.5 shrink-0" />
@@ -127,7 +139,44 @@ export default function MemberProfilePage() {
         </div>
       </div>
 
-      {/* Profile Edit Request Form */}
+      <RoleGuard allowedRoles={['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER']} hideOnly>
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">Member Attendance & Work Progress Summary</h2>
+            <p className="text-xs text-slate-500">Administrative visibility into attendance, tasks, and daily work logs</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-100">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="w-4 h-4" />
+                Attendance Record
+              </div>
+              <p className="text-2xl font-bold text-slate-900 mt-2">94%</p>
+              <p className="text-xs text-slate-500 mt-0.5">Present in 31 / 33 club sessions</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100">
+              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
+                <Clock className="w-4 h-4" />
+                Task Completion
+              </div>
+              <p className="text-2xl font-bold text-slate-900 mt-2">85%</p>
+              <p className="text-xs text-slate-500 mt-0.5">11 of 13 assigned tasks completed</p>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <FileText className="w-4 h-4" />
+                Recent Daily Logs
+              </div>
+              <p className="text-sm font-semibold text-slate-900 mt-2">Active Today</p>
+              <p className="text-xs text-slate-500 mt-0.5">Updated sprint progress & PR review</p>
+            </div>
+          </div>
+        </div>
+      </RoleGuard>
+
       {isOwnProfile && showEditForm && (
         <ProfileEditRequestForm
           currentDepartment={resolvedMember.department}
@@ -136,7 +185,6 @@ export default function MemberProfilePage() {
         />
       )}
 
-      {/* Skills Section */}
       <SkillManager
         skills={skills}
         canEdit={isOwnProfile}

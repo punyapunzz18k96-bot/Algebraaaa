@@ -9,6 +9,7 @@ import {
   FileText,
   BarChart3,
   UserCircle,
+  ClipboardCheck,
   X,
 } from 'lucide-react';
 import type { UserRole } from '../../types';
@@ -27,7 +28,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/projects', label: 'Projects', icon: FolderKanban, allowedRoles: ALL_ROLES },
   { to: '/teams', label: 'Members Directory', icon: Users, allowedRoles: ALL_ROLES },
   { to: '/tasks', label: 'Tasks & Progress', icon: CheckSquare, allowedRoles: ALL_ROLES },
-  { to: '/attendance', label: 'Attendance', icon: Camera, allowedRoles: ALL_ROLES },
+  { to: '/attendance', label: 'Attendance & Leave', icon: Camera, allowedRoles: ALL_ROLES },
   { to: '/meetings', label: 'Meetings', icon: Calendar, allowedRoles: ALL_ROLES },
   { to: '/documents', label: 'Documents', icon: FileText, allowedRoles: ALL_ROLES },
   {
@@ -35,6 +36,12 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Analytics & Reports',
     icon: BarChart3,
     allowedRoles: ['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER'],
+  },
+  {
+    to: '/audit',
+    label: 'Audit & Activity Logs',
+    icon: ClipboardCheck,
+    allowedRoles: ['ADMIN', 'COORDINATOR'],
   },
   { to: '/profile', label: 'My Profile & Skills', icon: UserCircle, allowedRoles: ALL_ROLES },
 ];
@@ -50,7 +57,6 @@ export default function SidebarNav({ role, isOpen = true, onClose }: SidebarNavP
 
   return (
     <>
-      {/* Mobile backdrop */}
       {isOpen && onClose && (
         <div
           className="fixed inset-0 bg-slate-950/50 z-30 lg:hidden"

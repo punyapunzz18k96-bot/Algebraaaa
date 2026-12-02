@@ -6,13 +6,14 @@ import { authService } from '../../services/authService';
 interface RoleGuardProps {
   allowedRoles: UserRole[];
   children: ReactNode;
-  hideOnly?: boolean; // When true, hides unauthorized buttons/actions instead of redirecting
+  hideOnly?: boolean;
 }
 
 export default function RoleGuard({ allowedRoles, children, hideOnly = false }: RoleGuardProps) {
-  const user = authService.getCurrentUser();
+  const session = authService.getSession();
+  const user = session?.user;
 
-  if (!user) {
+  if (!session || !user) {
     return hideOnly ? null : <Navigate to="/login" replace />;
   }
 
