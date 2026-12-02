@@ -8,6 +8,7 @@ import AnnouncementsPage from '../features/communication/AnnouncementPage';
 import DocumentsPage from '../features/documents/DocumentsPage';
 import MeetingsPage from '../features/meetings/MeetingsPage';
 import NotificationsPage from '../features/notifications/NotificationsPage';
+import DashboardPage from '../features/dashboard/DashboardPage';
 
 const Placeholder = ({ title, owner }: { title: string; owner: string }) => (
   <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
@@ -21,14 +22,11 @@ export default function AppRoutes() {
     <BrowserRouter>
       <Routes>
         <Route element={<MainLayout />}>
-          <Route
-            path="/"
-            element={<Placeholder title="Club Dashboard Overview" owner="Frontend Lead" />}
-          />
-          <Route
-            path="/projects"
-            element={<Placeholder title="Project Management" owner="Member 1" />}
-          />
+          <Route path="/" element={<DashboardPage />} />
+           <Route
+              path="/projects"
+              element={<Placeholder title="Project Management" owner="Member 1" />}
+            />
           <Route
             path="/teams"
             element={<Placeholder title="Teams & Member Directory" owner="Member 2" />}
