@@ -1,3 +1,4 @@
+
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -9,7 +10,6 @@ import {
   FileText,
   BarChart3,
   UserCircle,
-  ClipboardCheck,
   X,
 } from 'lucide-react';
 import type { UserRole } from '../../types';
@@ -30,26 +30,23 @@ const ALL_ROLES: UserRole[] = [
   'TEAM_LEADER',
   'MEMBER',
 ];
+
+const MANAGEMENT_ROLES: UserRole[] = [
+  'ADMIN',
+  'CEO',
+  'DIRECTOR',
+  'COORDINATOR',
+];
+
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, allowedRoles: ALL_ROLES },
   { to: '/projects', label: 'Projects', icon: FolderKanban, allowedRoles: ALL_ROLES },
-  { to: '/teams', label: 'Members Directory', icon: Users, allowedRoles: ALL_ROLES },
+  { to: '/teams', label: 'Members Directory', icon: Users, allowedRoles: MANAGEMENT_ROLES },
   { to: '/tasks', label: 'Tasks & Progress', icon: CheckSquare, allowedRoles: ALL_ROLES },
   { to: '/attendance', label: 'Attendance & Leave', icon: Camera, allowedRoles: ALL_ROLES },
   { to: '/meetings', label: 'Meetings', icon: Calendar, allowedRoles: ALL_ROLES },
   { to: '/documents', label: 'Documents', icon: FileText, allowedRoles: ALL_ROLES },
-  {
-    to: '/analytics',
-    label: 'Analytics & Reports',
-    icon: BarChart3,
-    allowedRoles: ['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER'],
-  },
-  {
-    to: '/audit',
-    label: 'Audit & Activity Logs',
-    icon: ClipboardCheck,
-    allowedRoles: ['ADMIN', 'COORDINATOR'],
-  },
+  { to: '/analytics', label: 'Analytics & Reports', icon: BarChart3, allowedRoles: ALL_ROLES },
   { to: '/profile', label: 'My Profile & Skills', icon: UserCircle, allowedRoles: ALL_ROLES },
 ];
 
@@ -59,8 +56,14 @@ interface SidebarNavProps {
   onClose?: () => void;
 }
 
-export default function SidebarNav({ role, isOpen = true, onClose }: SidebarNavProps) {
-  const visibleItems = NAV_ITEMS.filter((item) => item.allowedRoles.includes(role));
+export default function SidebarNav({
+  role,
+  isOpen = true,
+  onClose,
+}: SidebarNavProps) {
+  const visibleItems = NAV_ITEMS.filter((item) =>
+    item.allowedRoles.includes(role)
+  );
 
   return (
     <>
@@ -79,9 +82,12 @@ export default function SidebarNav({ role, isOpen = true, onClose }: SidebarNavP
       >
         <div className="p-5 border-b border-slate-800 flex items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold tracking-tight">Club Activity Tracker</h1>
+            <h1 className="text-lg font-bold tracking-tight">
+              Club Activity Tracker
+            </h1>
             <p className="text-xs text-slate-400 mt-0.5">Team Algebra</p>
           </div>
+
           {onClose && (
             <button
               type="button"
@@ -103,7 +109,9 @@ export default function SidebarNav({ role, isOpen = true, onClose }: SidebarNavP
               onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
-                  isActive ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  isActive
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`
               }
             >

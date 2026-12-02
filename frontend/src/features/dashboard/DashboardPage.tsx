@@ -1,9 +1,19 @@
 
-const stats = [
+import { authService } from '../../services/authService';
+import { getDashboardType } from '../../utils/roleUtils';
+
+const managementStats = [
   { title: 'Total Members', value: '120', description: 'Registered club members' },
   { title: 'Active Projects', value: '08', description: 'Projects in progress' },
+  { title: 'Pending Leave Approvals', value: '—', description: 'Requests awaiting review' },
+  { title: 'Pending Task Assignments', value: '—', description: 'Tasks awaiting assignment' },
+];
+
+const memberStats = [
+  { title: 'My Tasks', value: '—', description: 'Tasks assigned to me' },
+  { title: 'Completed Tasks', value: '—', description: 'Tasks completed by me' },
+  { title: 'My Attendance', value: '—', description: 'Attendance summary' },
   { title: 'Upcoming Meetings', value: '04', description: 'Scheduled meetings' },
-  { title: 'Club Activities', value: '15', description: 'Activities this month' },
 ];
 
 const recentActivities = [
@@ -14,18 +24,30 @@ const recentActivities = [
 ];
 
 export default function DashboardPage() {
+  const user = authService.getCurrentUser();
+
+  if (!user) {
+    return null;
+  }
+
+  const dashboardType = getDashboardType(user.role);
+  const isManagement = dashboardType === 'ADMIN';
+
+  const stats = isManagement ? managementStats : memberStats;
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-800">
-          Club Dashboard
+          {isManagement ? 'Management Dashboard' : 'Club Members Dashboard'}
         </h1>
+
         <p className="text-slate-500 mt-1">
-          Welcome back! Here's an overview of your club.
+          Welcome back, {user.full_name}! Here's your overview.
         </p>
       </div>
 
-      {/* Summary Cards */}
+      {/* Role-based Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {stats.map((stat) => (
           <div
@@ -33,9 +55,11 @@ export default function DashboardPage() {
             className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"
           >
             <p className="text-sm text-slate-500">{stat.title}</p>
+
             <h2 className="text-3xl font-bold text-slate-800 mt-2">
               {stat.value}
             </h2>
+
             <p className="text-xs text-slate-400 mt-2">
               {stat.description}
             </p>
@@ -46,7 +70,7 @@ export default function DashboardPage() {
       {/* Recent Activities */}
       <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
         <h2 className="text-lg font-semibold text-slate-800 mb-4">
-          Recent Club Activities
+          {isManagement ? 'Recent Club Activities' : 'Club Activities'}
         </h2>
 
         <div className="space-y-4">
