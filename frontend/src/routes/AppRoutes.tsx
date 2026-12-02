@@ -1,7 +1,7 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
-
+import LoginPage from '../features/auth/pages/LoginPage';
 import AnalyticsPage from '../features/analytics/AnalyticsPage';
 import AttendancePage from '../features/attendance/AttendancePage';
 import AnnouncementsPage from '../features/communication/AnnouncementPage';
@@ -21,7 +21,11 @@ export default function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<MainLayout />}>
+        
+         {/* Login page — outside MainLayout */}
+         <Route path="/login" element={<LoginPage />} />
+
+         <Route element={<MainLayout />}>
           <Route path="/" element={<DashboardPage />} />
            <Route
               path="/projects"

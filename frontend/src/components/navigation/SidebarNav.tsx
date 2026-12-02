@@ -21,8 +21,15 @@ interface NavItem {
   allowedRoles: UserRole[];
 }
 
-const ALL_ROLES: UserRole[] = ['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER', 'MEMBER'];
-
+const ALL_ROLES: UserRole[] = [
+  'ADMIN',
+  'CEO',
+  'DIRECTOR',
+  'COORDINATOR',
+  'PROJECT_MANAGER',
+  'TEAM_LEADER',
+  'MEMBER',
+];
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, allowedRoles: ALL_ROLES },
   { to: '/projects', label: 'Projects', icon: FolderKanban, allowedRoles: ALL_ROLES },
