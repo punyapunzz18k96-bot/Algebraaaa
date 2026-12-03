@@ -10,6 +10,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useAuth } from '../auth/hooks/useAuth';
 import type {
   ClubDocument,
   DocumentCategory,
@@ -29,6 +30,14 @@ const ALLOWED_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'png', 'md'];
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export const DocumentsPage: React.FC = () => {
+  const { user, hasRole } = useAuth();
+  const isAdmin = hasRole([
+    'ADMIN',
+    'COORDINATOR',
+    'PROJECT_MANAGER',
+    'TEAM_LEADER',
+  ]);
+
   const [documents, setDocuments] = useState<ClubDocument[]>(MOCK_DOCUMENTS);
   const [selectedDocId, setSelectedDocId] = useState<string>(
     MOCK_DOCUMENTS[0].id
@@ -102,8 +111,9 @@ export const DocumentsPage: React.FC = () => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
-  const handleUploadSubmit = (e: React.FormEvent) => {
+  const handleUploadSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     if (!docTitle.trim()) {
       setUploadError('Please enter a document title.');
       return;
@@ -118,6 +128,7 @@ export const DocumentsPage: React.FC = () => {
     ) as ClubDocument['fileType'];
     const formattedSize = formatBytes(selectedFile.size);
     const today = new Date().toISOString().slice(0, 10);
+    const uploaderName = user?.full_name || 'Coordinator';
 
     const newDoc: ClubDocument = {
       id: `doc-${Date.now()}`,
@@ -126,7 +137,7 @@ export const DocumentsPage: React.FC = () => {
       fileType: ext,
       fileSize: formattedSize,
       category: docCategory,
-      uploadedBy: 'Ananya S (Member 4)',
+      uploadedBy: uploaderName,
       updatedAt: today,
       description:
         docDescription.trim() || 'Uploaded to club document repository.',
@@ -135,7 +146,7 @@ export const DocumentsPage: React.FC = () => {
         {
           version: 'v1.0',
           uploadedAt: today,
-          uploadedBy: 'Ananya S',
+          uploadedBy: uploaderName,
           fileSize: formattedSize,
           changeNote: changeNote.trim() || 'Initial document upload.',
         },
@@ -161,18 +172,21 @@ export const DocumentsPage: React.FC = () => {
             Club Document Repository
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Centralized storage for SRS documents, UI guides, meeting minutes,
-            and version history.
+            {isAdmin
+              ? 'Centralized storage for SRS documents, UI guides, meeting minutes, and version history.'
+              : 'Browse and download shared SRS documents, UI guides, meeting minutes, and templates.'}
           </p>
         </div>
 
-        <button
-          onClick={() => setIsUploadModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
-        >
-          <Plus className="h-4 w-4" />
-          Upload Document
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setIsUploadModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            Upload Document
+          </button>
+        )}
       </div>
 
       {/* Search & Category Filter Bar */}
@@ -351,8 +365,8 @@ export const DocumentsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* UPLOAD MODAL */}
-      {isUploadModalOpen && (
+      {/* UPLOAD MODAL (Admin only) */}
+      {isAdmin && isUploadModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
