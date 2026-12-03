@@ -1,4 +1,19 @@
-export type UserRole = 'ADMIN' | 'COORDINATOR' | 'PROJECT_MANAGER' | 'TEAM_LEADER' | 'MEMBER';
+
+export type UserRole =
+  | 'ADMIN'
+  | 'CEO'
+  | 'DIRECTOR'
+  | 'COORDINATOR'
+  | 'TEAM_LEADER'
+  | 'PROJECT_MANAGER'
+  | 'MEMBER';
+
+export type DashboardType = 'ADMIN' | 'CLUB_MEMBER';
+
+export const ROLE_GROUPS = {
+  ADMIN: ['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR'],
+  CLUB_MEMBER: ['TEAM_LEADER', 'PROJECT_MANAGER', 'MEMBER'],
+} as const satisfies Record<DashboardType, readonly UserRole[]>;
 
 export interface Project {
   project_id: string;
