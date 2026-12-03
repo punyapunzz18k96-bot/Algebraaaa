@@ -13,6 +13,8 @@ const ROLE_LABELS: Record<string, string> = {
   PROJECT_MANAGER: 'Project Manager',
   TEAM_LEADER: 'Team Leader',
   MEMBER: 'Student / Member',
+  CEO: 'CEO',
+  DIRECTOR: 'Director',
 };
 
 export default function HeaderBar({ user, onToggleSidebar }: HeaderBarProps) {
