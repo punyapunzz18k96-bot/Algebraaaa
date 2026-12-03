@@ -2,7 +2,7 @@ import axios, { AxiosError } from 'axios';
 import type { UserRole } from '../types';
 
 export type AccountStatus = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'SUSPENDED';
-export type LoginPortalType = 'MEMBER' | 'LEAD' | 'ADMIN';
+export type LoginPortalType = 'MEMBER' | 'ADMIN';
 
 export interface AuthUser {
   user_id: string;
@@ -42,8 +42,7 @@ const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const PORTAL_ALLOWED_ROLES: Record<LoginPortalType, UserRole[]> = {
-  MEMBER: ['MEMBER'],
-  LEAD: ['PROJECT_MANAGER', 'TEAM_LEADER'],
+  MEMBER: ['MEMBER', 'TEAM_LEADER', 'PROJECT_MANAGER'],
   ADMIN: ['ADMIN', 'COORDINATOR'],
 };
 
@@ -130,7 +129,7 @@ export const authService = {
     }
 
     const cleanIdentifier = sanitizeInput(credentials.identifier);
-    const portal: LoginPortalType = credentials.portalType || 'MEMBER';
+    const portal: LoginPortalType = credentials.portalType === 'ADMIN' ? 'ADMIN' : 'MEMBER';
 
     if (!cleanIdentifier || credentials.password.length < 8) {
       this.recordFailedAttempt();
@@ -177,21 +176,21 @@ export const authService = {
     if (portal === 'ADMIN') {
       if (!idLower.endsWith('@aiet.org.in')) {
         this.recordFailedAttempt();
-        throw new Error('Admin & Coordinator login requires an official @aiet.org.in email.');
+        throw new Error('Admin login requires an official @aiet.org.in email.');
       }
       role = idLower.includes('coord') ? 'COORDINATOR' : 'ADMIN';
-    } else if (portal === 'LEAD') {
-      if (!idLower.endsWith('@aiet.org.in')) {
-        this.recordFailedAttempt();
-        throw new Error('Team Lead & PM login requires an official @aiet.org.in email.');
-      }
-      role = idLower.includes('pm') || idLower.includes('manager') ? 'PROJECT_MANAGER' : 'TEAM_LEADER';
     } else {
-      if (idLower.includes('admin') || idLower.includes('coord')) {
+      if (idLower.includes('admin') || idLower.includes('coord') || idLower.includes('ceo')) {
         this.recordFailedAttempt();
-        throw new Error('Administrative accounts must sign in through the Coordinator & Admin portal.');
+        throw new Error('Administrative and leadership accounts must sign in through the Admin portal.');
       }
-      role = 'MEMBER';
+      if (idLower.includes('pm') || idLower.includes('manager')) {
+        role = 'PROJECT_MANAGER';
+      } else if (idLower.includes('lead')) {
+        role = 'TEAM_LEADER';
+      } else {
+        role = 'MEMBER';
+      }
     }
 
     if (!PORTAL_ALLOWED_ROLES[portal].includes(role)) {
@@ -213,12 +212,21 @@ export const authService = {
       lastActivityAt: Date.now(),
       portalType: portal,
       user: {
-        user_id: portal === 'ADMIN' ? 'adm-001' : portal === 'LEAD' ? 'lead-001' : 'usr-002',
+        user_id:
+          role === 'ADMIN' || role === 'COORDINATOR'
+            ? 'adm-001'
+            : role === 'TEAM_LEADER' || role === 'PROJECT_MANAGER'
+            ? 'lead-001'
+            : 'usr-002',
         usn: portal === 'MEMBER' ? '4AI23CS002' : 'STAFF-001',
         full_name:
-          portal === 'ADMIN'
-            ? 'Club Admin / Coordinator'
-            : portal === 'LEAD'
+          role === 'COORDINATOR'
+            ? 'Club Coordinator'
+            : role === 'ADMIN'
+            ? 'Club Admin / CEO'
+            : role === 'PROJECT_MANAGER'
+            ? 'Project Manager'
+            : role === 'TEAM_LEADER'
             ? 'Team Leader'
             : 'Rishmitha',
         email: cleanIdentifier.includes('@') ? cleanIdentifier : `${cleanIdentifier}@aiet.org.in`,

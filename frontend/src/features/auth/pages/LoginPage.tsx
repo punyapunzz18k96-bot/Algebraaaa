@@ -7,7 +7,6 @@ import {
   EyeOff,
   Loader2,
   AlertCircle,
-  GraduationCap,
   Users,
   ShieldCheck,
   Lock,
@@ -15,52 +14,55 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { authService, type LoginPortalType } from '../../../services/authService';
 
+type ActivePortal = 'MEMBER' | 'ADMIN';
+
 interface LoginPageProps {
   initialPortal?: LoginPortalType | null;
 }
 
 const PORTAL_CONFIG: Record<
-  LoginPortalType,
+  ActivePortal,
   {
+    cardTitle: string;
     title: string;
     subtitle: string;
     cardDescription: string;
     placeholder: string;
     buttonBg: string;
     badgeBg: string;
-    icon: typeof GraduationCap;
+    icon: typeof Users;
   }
 > = {
   MEMBER: {
-    title: 'Member | Login',
-    subtitle: 'Log daily progress, view assigned tasks & update your skills',
-    cardDescription: 'Track daily work updates, view tasks, attendance, and manage your member profile',
+    cardTitle: 'Members',
+    title: 'Members | Login',
+    subtitle: 'For Team Leads, Project Managers & all club team members',
+    cardDescription:
+      'For Team Leads, Project Managers, and team members to track daily work updates, milestones, tasks, and attendance',
     placeholder: 'Enter Student USN (e.g., 4AI23CS002) or @aiet.org.in email',
     buttonBg: 'bg-blue-600 hover:bg-blue-700',
     badgeBg: 'bg-blue-50 text-blue-600',
-    icon: GraduationCap,
-  },
-  LEAD: {
-    title: 'Team Lead & PM | Login',
-    subtitle: 'Assign tasks, review submissions & monitor team progress',
-    cardDescription: 'Manage project milestones, assign tasks to members, and review work submissions',
-    placeholder: 'Enter your @aiet.org.in institutional email',
-    buttonBg: 'bg-indigo-600 hover:bg-indigo-700',
-    badgeBg: 'bg-indigo-50 text-indigo-600',
     icon: Users,
   },
   ADMIN: {
-    title: 'Coordinator & Admin | Login',
-    subtitle: 'Club Activity Tracker Administrative Authentication',
-    cardDescription: 'Manage projects, approve leave/profile requests, and view club-wide analytics',
-    placeholder: 'Enter your admin or coordinator @aiet.org.in email',
+    cardTitle: 'Admin',
+    title: 'Admin | Login',
+    subtitle: 'For CEO, Coordinators, Admins & Club Leadership',
+    cardDescription:
+      'For CEO, Coordinators, and Admins to manage projects, approve requests, and oversee club-wide analytics',
+    placeholder: 'Enter your CEO, coordinator, or admin @aiet.org.in email',
     buttonBg: 'bg-slate-900 hover:bg-slate-800',
     badgeBg: 'bg-slate-100 text-slate-800',
     icon: ShieldCheck,
   },
 };
 
-function PortalIllustration({ portal }: { portal: LoginPortalType }) {
+function normalizePortal(portal?: LoginPortalType | null): ActivePortal | null {
+  if (!portal) return null;
+  return portal === 'ADMIN' ? 'ADMIN' : 'MEMBER';
+}
+
+function PortalIllustration({ portal }: { portal: ActivePortal }) {
   if (portal === 'MEMBER') {
     return (
       <svg viewBox="0 0 400 300" className="w-full max-w-md mx-auto" fill="none">
@@ -75,24 +77,6 @@ function PortalIllustration({ portal }: { portal: LoginPortalType }) {
         <rect x="247" y="88" width="46" height="6" rx="3" fill="#2563EB" />
         <rect x="247" y="100" width="64" height="6" rx="3" fill="#93C5FD" />
         <rect x="247" y="111" width="35" height="6" rx="3" fill="#34D399" />
-      </svg>
-    );
-  }
-
-  if (portal === 'LEAD') {
-    return (
-      <svg viewBox="0 0 400 300" className="w-full max-w-md mx-auto" fill="none">
-        <ellipse cx="200" cy="155" rx="165" ry="115" fill="#EEF2FF" />
-        <path d="M90 215H310" stroke="#C7D2FE" strokeWidth="6" strokeLinecap="round" />
-        <rect x="115" y="115" width="170" height="100" rx="8" fill="#FDE68A" />
-        <polygon points="105,118 200,65 295,118" fill="#F97316" />
-        <rect x="178" y="155" width="44" height="60" rx="4" fill="#FFFFFF" />
-        <rect x="132" y="135" width="26" height="28" rx="4" fill="#FFFFFF" />
-        <rect x="242" y="135" width="26" height="28" rx="4" fill="#FFFFFF" />
-        <circle cx="145" cy="185" r="10" fill="#4F46E5" />
-        <rect x="135" y="196" width="20" height="19" rx="5" fill="#6366F1" />
-        <circle cx="255" cy="185" r="10" fill="#0EA5E9" />
-        <rect x="245" y="196" width="20" height="19" rx="5" fill="#38BDF8" />
       </svg>
     );
   }
@@ -120,7 +104,9 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
   const navigate = useNavigate();
   const { login, loading, error, sessionExpired, clearError } = useAuth();
 
-  const [selectedPortal, setSelectedPortal] = useState<LoginPortalType | null>(initialPortal);
+  const [selectedPortal, setSelectedPortal] = useState<ActivePortal | null>(() =>
+    normalizePortal(initialPortal)
+  );
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -138,7 +124,7 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
     return () => clearInterval(timer);
   }, [lockoutSeconds]);
 
-  const handleSelectPortal = (portal: LoginPortalType) => {
+  const handleSelectPortal = (portal: ActivePortal) => {
     setSelectedPortal(portal);
     setIdentifier('');
     setPassword('');
@@ -171,8 +157,8 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
       return false;
     }
 
-    if (selectedPortal !== 'MEMBER' && !trimmed.includes('@')) {
-      setValidationError('This portal requires an official @aiet.org.in institutional email.');
+    if (selectedPortal === 'ADMIN' && !trimmed.includes('@')) {
+      setValidationError('Admin portal requires an official @aiet.org.in institutional email.');
       return false;
     }
 
@@ -211,7 +197,9 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
       });
       setPassword('');
       if (loggedInUser.status !== 'ACTIVE') {
-        navigate('/account-status', { state: { status: loggedInUser.status, email: loggedInUser.email } });
+        navigate('/account-status', {
+          state: { status: loggedInUser.status, email: loggedInUser.email },
+        });
         return;
       }
       navigate('/');
@@ -230,7 +218,9 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
             </div>
             <div>
               <span className="font-bold text-slate-900 text-base tracking-tight">TEAM ALGEBRA</span>
-              <span className="hidden sm:inline text-xs text-slate-400 ml-2">Club Activity Tracker</span>
+              <span className="hidden sm:inline text-xs text-slate-400 ml-2">
+                Club Activity Tracker
+              </span>
             </div>
           </div>
 
@@ -251,7 +241,8 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
                 <span className="text-blue-600 underline decoration-blue-300">club work.</span>
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Centralized workspace for monitoring daily work progress, project milestones, task completions, and club attendance across Frontend, Backend, and Database teams.
+                Centralized workspace for monitoring daily work progress, project milestones, task
+                completions, and club attendance across Frontend, Backend, and Database teams.
               </p>
             </div>
 
@@ -261,15 +252,9 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
                   Log In As
                 </p>
 
-                {(Object.keys(PORTAL_CONFIG) as LoginPortalType[]).map((key) => {
+                {(['MEMBER', 'ADMIN'] as ActivePortal[]).map((key) => {
                   const item = PORTAL_CONFIG[key];
                   const Icon = item.icon;
-                  const label =
-                    key === 'MEMBER'
-                      ? 'Club Member / Student'
-                      : key === 'LEAD'
-                      ? 'Team Leader / Project Manager'
-                      : 'Coordinator / Admin';
 
                   return (
                     <button
@@ -286,7 +271,7 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
                         </div>
                         <div>
                           <h2 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition">
-                            {label}
+                            {item.cardTitle}
                           </h2>
                           <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                             {item.cardDescription}
