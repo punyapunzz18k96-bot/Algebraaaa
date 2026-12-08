@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from 'react';
 import {
   Download,
@@ -27,12 +28,14 @@ const CATEGORIES: ('ALL' | DocumentCategory)[] = [
 ];
 
 const ALLOWED_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'png', 'md'];
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
 export const DocumentsPage: React.FC = () => {
   const { user, hasRole } = useAuth();
   const isAdmin = hasRole([
     'ADMIN',
+    'CEO',
+    'DIRECTOR',
     'COORDINATOR',
     'PROJECT_MANAGER',
     'TEAM_LEADER',
@@ -65,6 +68,7 @@ export const DocumentsPage: React.FC = () => {
         doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         doc.fileName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         doc.uploadedBy.toLowerCase().includes(searchQuery.toLowerCase());
+
       return matchesCategory && matchesSearch;
     });
   }, [documents, selectedCategory, searchQuery]);
@@ -80,12 +84,14 @@ export const DocumentsPage: React.FC = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUploadError('');
     const file = e.target.files?.[0];
+
     if (!file) {
       setSelectedFile(null);
       return;
     }
 
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
+
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
       setSelectedFile(null);
       setUploadError(
@@ -101,23 +107,32 @@ export const DocumentsPage: React.FC = () => {
     }
 
     setSelectedFile(file);
+
     if (!docTitle.trim()) {
-      setDocTitle(file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' '));
+      setDocTitle(
+        file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ')
+      );
     }
   };
 
   const formatBytes = (bytes: number): string => {
-    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    if (bytes < 1024 * 1024) {
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
   const handleUploadSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
+
     if (!isAdmin) return;
+
     if (!docTitle.trim()) {
       setUploadError('Please enter a document title.');
       return;
     }
+
     if (!selectedFile) {
       setUploadError('Please select a valid file to upload.');
       return;
@@ -126,6 +141,7 @@ export const DocumentsPage: React.FC = () => {
     const ext = (
       selectedFile.name.split('.').pop()?.toUpperCase() || 'PDF'
     ) as ClubDocument['fileType'];
+
     const formattedSize = formatBytes(selectedFile.size);
     const today = new Date().toISOString().slice(0, 10);
     const uploaderName = user?.full_name || 'Coordinator';
@@ -236,6 +252,7 @@ export const DocumentsPage: React.FC = () => {
           ) : (
             filteredDocuments.map((doc) => {
               const isSelected = selectedDocument?.id === doc.id;
+
               return (
                 <div
                   key={doc.id}
@@ -255,6 +272,7 @@ export const DocumentsPage: React.FC = () => {
                           <FileText className="h-5 w-5" />
                         )}
                       </div>
+
                       <div>
                         <h3 className="font-semibold text-slate-900">
                           {doc.title}
@@ -290,9 +308,11 @@ export const DocumentsPage: React.FC = () => {
                   <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
                     {selectedDocument.category}
                   </span>
+
                   <h2 className="mt-2 text-lg font-bold text-slate-900">
                     {selectedDocument.title}
                   </h2>
+
                   <p className="mt-1 text-xs text-slate-500">
                     Uploaded by {selectedDocument.uploadedBy} •{' '}
                     {selectedDocument.fileType} ({selectedDocument.fileSize})
@@ -340,19 +360,23 @@ export const DocumentsPage: React.FC = () => {
                           <span className="font-semibold text-slate-900">
                             {ver.version}
                           </span>
+
                           {index === 0 && (
                             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                               Latest
                             </span>
                           )}
                         </div>
+
                         <span className="text-xs text-slate-500">
                           {ver.uploadedAt} • {ver.fileSize}
                         </span>
                       </div>
+
                       <p className="mt-1 text-xs text-slate-600">
                         {ver.changeNote}
                       </p>
+
                       <p className="mt-1 text-[11px] text-slate-400">
                         By {ver.uploadedBy}
                       </p>
@@ -365,7 +389,7 @@ export const DocumentsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* UPLOAD MODAL (Admin only) */}
+      {/* UPLOAD MODAL (Management only) */}
       {isAdmin && isUploadModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
@@ -373,6 +397,7 @@ export const DocumentsPage: React.FC = () => {
               <h3 className="text-lg font-semibold text-slate-900">
                 Upload Club Document
               </h3>
+
               <button
                 onClick={() => setIsUploadModalOpen(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
@@ -386,13 +411,16 @@ export const DocumentsPage: React.FC = () => {
                 <label className="mb-1 block text-xs font-medium text-slate-700">
                   Select File (PDF, DOCX, XLSX, PNG, MD — Max 10 MB)
                 </label>
+
                 <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center transition hover:border-indigo-500 hover:bg-indigo-50/30">
                   <Upload className="h-6 w-6 text-indigo-600" />
+
                   <span className="mt-1.5 text-xs font-medium text-slate-700">
                     {selectedFile
                       ? `${selectedFile.name} (${formatBytes(selectedFile.size)})`
                       : 'Click to choose a file'}
                   </span>
+
                   <input
                     type="file"
                     accept=".pdf,.docx,.xlsx,.png,.md"
@@ -406,6 +434,7 @@ export const DocumentsPage: React.FC = () => {
                 <label className="mb-1 block text-xs font-medium text-slate-700">
                   Document Title
                 </label>
+
                 <input
                   type="text"
                   placeholder="e.g., Sprint 2 Architecture Report"
@@ -419,6 +448,7 @@ export const DocumentsPage: React.FC = () => {
                 <label className="mb-1 block text-xs font-medium text-slate-700">
                   Category
                 </label>
+
                 <select
                   value={docCategory}
                   onChange={(e) =>
@@ -438,6 +468,7 @@ export const DocumentsPage: React.FC = () => {
                 <label className="mb-1 block text-xs font-medium text-slate-700">
                   Description & Version Note
                 </label>
+
                 <textarea
                   rows={2}
                   placeholder="Brief summary of contents..."
@@ -461,6 +492,7 @@ export const DocumentsPage: React.FC = () => {
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"

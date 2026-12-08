@@ -46,6 +46,8 @@ export const AttendancePage: React.FC = () => {
   const { user, hasRole } = useAuth();
   const isAdmin = hasRole([
     'ADMIN',
+    'CEO',
+    'DIRECTOR',
     'COORDINATOR',
     'PROJECT_MANAGER',
     'TEAM_LEADER',
