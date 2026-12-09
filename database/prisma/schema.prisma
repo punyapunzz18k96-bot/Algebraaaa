@@ -1,6 +1,0 @@
-// Team Algebra - Club Tracking System
-// Database technology: PostgreSQL. ORM: Prisma.
-//
-// TODO: The integrated Prisma schema will be developed after ERD approval.
-// No models are defined in this phase. See database-diagrams/ and database-docs/phase2/.
-// Do not run Prisma migrations, resets, or seeds until this schema is completed and approved.

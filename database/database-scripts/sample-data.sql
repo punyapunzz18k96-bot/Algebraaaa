@@ -1,3 +1,0 @@
--- Team Algebra - Club Tracking System
--- TODO: Sample data will be added after the schema is approved.
--- No tables exist yet; do not run against any database. Not destructive by itself, but verify schema first.
