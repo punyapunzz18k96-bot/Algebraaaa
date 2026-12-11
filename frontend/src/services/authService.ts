@@ -171,7 +171,7 @@ export const authService = {
     await new Promise((resolve) => setTimeout(resolve, 600));
 
     const idLower = cleanIdentifier.toLowerCase();
-    let role: UserRole = 'MEMBER';
+    let role: UserRole;
 
     if (portal === 'ADMIN') {
       if (!idLower.endsWith('@aiet.org.in')) {
@@ -232,7 +232,7 @@ export const authService = {
         email: cleanIdentifier.includes('@') ? cleanIdentifier : `${cleanIdentifier}@aiet.org.in`,
         role,
         status,
-        team_name: 'Team Algebra',
+        team_name: 'IPDC',
         section: 'Frontend',
       },
     };

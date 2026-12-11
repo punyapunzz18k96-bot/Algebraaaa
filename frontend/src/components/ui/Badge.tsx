@@ -9,11 +9,11 @@ export default function Badge({
   variant = 'default',
 }: BadgeProps) {
   const variants = {
-    success: 'bg-green-100 text-green-700',
-    warning: 'bg-yellow-100 text-yellow-700',
-    danger: 'bg-red-100 text-red-700',
-    info: 'bg-blue-100 text-blue-700',
-    default: 'bg-slate-100 text-slate-700',
+    success: 'bg-[#0a0a0a] text-white border border-[#0a0a0a]',
+    warning: 'bg-neutral-200 text-neutral-900 border border-neutral-300',
+    danger: 'bg-white text-[#0a0a0a] border-2 border-[#0a0a0a] font-bold',
+    info: 'bg-neutral-100 text-neutral-800 border border-neutral-300',
+    default: 'bg-neutral-100 text-neutral-700 border border-neutral-200',
   };
 
   return (

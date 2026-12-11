@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { authService, type LoginPortalType } from '../../../services/authService';
+import IpdcBrand from '../../../components/brand/IpdcBrand';
+import ipdcLogo from '../../../assets/ipdc-logo.jpg';
 
 type ActivePortal = 'MEMBER' | 'ADMIN';
 
@@ -40,8 +42,8 @@ const PORTAL_CONFIG: Record<
     cardDescription:
       'For Team Leads, Project Managers, and team members to track daily work updates, milestones, tasks, and attendance',
     placeholder: 'Enter Student USN (e.g., 4AI23CS002) or @aiet.org.in email',
-    buttonBg: 'bg-blue-600 hover:bg-blue-700',
-    badgeBg: 'bg-blue-50 text-blue-600',
+    buttonBg: 'bg-[#0a0a0a] hover:bg-neutral-800',
+    badgeBg: 'bg-white text-[#0a0a0a] border border-neutral-900',
     icon: Users,
   },
   ADMIN: {
@@ -51,8 +53,8 @@ const PORTAL_CONFIG: Record<
     cardDescription:
       'For CEO, Coordinators, and Admins to manage projects, approve requests, and oversee club-wide analytics',
     placeholder: 'Enter your CEO, coordinator, or admin @aiet.org.in email',
-    buttonBg: 'bg-slate-900 hover:bg-slate-800',
-    badgeBg: 'bg-slate-100 text-slate-800',
+    buttonBg: 'bg-[#0a0a0a] hover:bg-neutral-800',
+    badgeBg: 'bg-[#0a0a0a] text-white border border-[#0a0a0a]',
     icon: ShieldCheck,
   },
 };
@@ -63,40 +65,24 @@ function normalizePortal(portal?: LoginPortalType | null): ActivePortal | null {
 }
 
 function PortalIllustration({ portal }: { portal: ActivePortal }) {
-  if (portal === 'MEMBER') {
-    return (
-      <svg viewBox="0 0 400 300" className="w-full max-w-md mx-auto" fill="none">
-        <ellipse cx="200" cy="160" rx="165" ry="110" fill="#EFF6FF" />
-        <rect x="75" y="195" width="250" height="16" rx="8" fill="#BFDBFE" />
-        <rect x="105" y="179" width="190" height="16" rx="8" fill="#93C5FD" />
-        <circle cx="155" cy="95" r="22" fill="#1E3A8A" />
-        <path d="M120 179C120 145 190 145 190 179H120Z" fill="#2563EB" />
-        <rect x="150" y="138" width="68" height="41" rx="6" fill="#1E293B" />
-        <rect x="156" y="144" width="56" height="28" rx="3" fill="#38BDF8" />
-        <rect x="235" y="75" width="90" height="52" rx="10" fill="#FFFFFF" stroke="#DBEAFE" strokeWidth="2" />
-        <rect x="247" y="88" width="46" height="6" rx="3" fill="#2563EB" />
-        <rect x="247" y="100" width="64" height="6" rx="3" fill="#93C5FD" />
-        <rect x="247" y="111" width="35" height="6" rx="3" fill="#34D399" />
-      </svg>
-    );
-  }
-
   return (
-    <svg viewBox="0 0 400 300" className="w-full max-w-md mx-auto" fill="none">
-      <ellipse cx="200" cy="155" rx="165" ry="115" fill="#F1F5F9" />
-      <rect x="95" y="75" width="185" height="125" rx="12" fill="#F97316" />
-      <rect x="105" y="85" width="165" height="100" rx="6" fill="#FFFFFF" />
-      <rect x="165" y="200" width="45" height="18" fill="#EA580C" />
-      <rect x="145" y="216" width="85" height="8" rx="4" fill="#9A3412" />
-      <rect x="122" y="102" width="55" height="10" rx="4" fill="#1E293B" />
-      <rect x="122" y="122" width="130" height="8" rx="4" fill="#E2E8F0" />
-      <rect x="122" y="138" width="105" height="8" rx="4" fill="#CBD5E1" />
-      <rect x="122" y="156" width="30" height="18" rx="3" fill="#3B82F6" />
-      <rect x="160" y="148" width="30" height="26" rx="3" fill="#6366F1" />
-      <rect x="198" y="140" width="30" height="34" rx="3" fill="#10B981" />
-      <rect x="255" y="192" width="75" height="14" rx="4" fill="#1E3A8A" />
-      <rect x="262" y="178" width="68" height="14" rx="4" fill="#DC2626" />
-    </svg>
+    <div className="mx-auto flex w-full max-w-md flex-col items-center rounded-2xl border border-neutral-200 bg-[#fafafa] p-8 text-center">
+      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+        <img
+          src={ipdcLogo}
+          alt="IPDC — Depth Creates Advantage"
+          className="h-56 w-56 object-contain mix-blend-multiply"
+        />
+      </div>
+      <div className="mt-6 space-y-1.5">
+        <span className="inline-block rounded-full bg-[#0a0a0a] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white">
+          {portal === 'ADMIN' ? 'Leadership & Admin Access' : 'Member & Team Access'}
+        </span>
+        <p className="text-xs font-medium text-neutral-500">
+          Precision tracking, deep execution, unified visibility.
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -210,46 +196,43 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
 
   if (!selectedPortal) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col">
-        <header className="bg-white border-b border-slate-200 px-6 lg:px-12 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-sm">
-              TA
-            </div>
-            <div>
-              <span className="font-bold text-slate-900 text-base tracking-tight">TEAM ALGEBRA</span>
-              <span className="hidden sm:inline text-xs text-slate-400 ml-2">
-                Club Activity Tracker
-              </span>
-            </div>
-          </div>
+      <div className="flex min-h-screen flex-col bg-[#fafafa] text-[#0a0a0a]">
+        <header className="flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-6 lg:px-12">
+          <IpdcBrand variant="compact" />
 
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full">
-            <Lock className="w-3.5 h-3.5" />
-            AIET Secure Portal
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0a0a0a] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+            <Lock className="h-3 w-3" />
+            Secure Portal
           </span>
         </header>
 
-        <main className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-blue-600">
-                Club Tracking System • Team Algebra
-              </p>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 leading-tight">
-                The smartest way to track your{' '}
-                <span className="text-blue-600 underline decoration-blue-300">club work.</span>
-              </h1>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                Centralized workspace for monitoring daily work progress, project milestones, task
-                completions, and club attendance across Frontend, Backend, and Database teams.
-              </p>
+        <main className="flex flex-1 items-center justify-center p-6">
+          <div className="grid w-full max-w-5xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-6">
+              <IpdcBrand variant="hero" />
+
+              <div className="space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-neutral-500">
+                  IPDC Operations System
+                </p>
+                <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-[#0a0a0a] sm:text-4xl">
+                  The sharpest way to track your{' '}
+                  <span className="underline decoration-[#0a0a0a] decoration-2 underline-offset-4">
+                    club work.
+                  </span>
+                </h1>
+                <p className="text-sm leading-relaxed text-neutral-600">
+                  Centralized monochrome workspace for monitoring daily work progress, project
+                  milestones, task completions, and club attendance across Frontend, Backend, and
+                  Database teams.
+                </p>
+              </div>
             </div>
 
             <div className="lg:col-span-6">
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-lg p-5 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2">
-                  Log In As
+              <div className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+                <p className="px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-400">
+                  Select Access Portal
                 </p>
 
                 {(['MEMBER', 'ADMIN'] as ActivePortal[]).map((key) => {
@@ -261,24 +244,24 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
                       key={key}
                       type="button"
                       onClick={() => handleSelectPortal(key)}
-                      className="w-full text-left p-4 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50/40 transition flex items-start justify-between gap-3 group cursor-pointer"
+                      className="group flex w-full cursor-pointer items-start justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4 text-left transition hover:border-[#0a0a0a] hover:bg-neutral-50"
                     >
                       <div className="flex items-start gap-3.5">
                         <div
-                          className={`w-10 h-10 rounded-xl ${item.badgeBg} flex items-center justify-center shrink-0 mt-0.5`}
+                          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.badgeBg}`}
                         >
-                          <Icon className="w-5 h-5" />
+                          <Icon className="h-5 w-5" />
                         </div>
                         <div>
-                          <h2 className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition">
+                          <h2 className="font-display text-sm font-bold text-[#0a0a0a]">
                             {item.cardTitle}
                           </h2>
-                          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                          <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
                             {item.cardDescription}
                           </p>
                         </div>
                       </div>
-                      <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-blue-600 shrink-0 mt-1" />
+                      <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-neutral-400 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0a0a0a]" />
                     </button>
                   );
                 })}
@@ -297,49 +280,44 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
       : validationError || error;
 
   return (
-    <div className="min-h-screen bg-white flex flex-col p-6 lg:p-10">
+    <div className="flex min-h-screen flex-col bg-white p-6 text-[#0a0a0a] lg:p-10">
       <div>
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm hover:bg-slate-50 text-xs font-bold text-slate-700 tracking-wide transition cursor-pointer"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold tracking-wider text-[#0a0a0a] transition hover:border-[#0a0a0a] hover:bg-neutral-50"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="h-4 w-4" />
           BACK
         </button>
       </div>
 
-      <div className="flex-1 flex items-center justify-center py-6">
-        <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+      <div className="flex flex-1 items-center justify-center py-6">
+        <div className="grid w-full max-w-5xl grid-cols-1 items-center gap-10 lg:grid-cols-2">
           <div className="hidden lg:block">
             <PortalIllustration portal={selectedPortal} />
           </div>
 
-          <div className="w-full max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
-            <div className="text-center mb-6">
-              <div className="inline-flex items-center gap-2 mb-3">
-                <div className="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
-                  TA
-                </div>
-                <span className="font-extrabold text-slate-900 tracking-tight text-base">
-                  TEAM ALGEBRA
-                </span>
+          <div className="mx-auto w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
+            <div className="mb-6 text-center">
+              <div className="mb-4 flex justify-center">
+                <IpdcBrand variant="compact" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900">{config.title}</h2>
-              <p className="text-xs text-slate-500 mt-1">{config.subtitle}</p>
+              <h2 className="font-display text-2xl font-bold text-[#0a0a0a]">{config.title}</h2>
+              <p className="mt-1 text-xs text-neutral-500">{config.subtitle}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {sessionExpired && (
-                <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                <div className="flex items-start gap-2 rounded-lg border border-neutral-900 bg-neutral-50 p-3 text-xs text-[#0a0a0a]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#0a0a0a]" />
                   <span>Your session expired due to inactivity. Please sign in again.</span>
                 </div>
               )}
 
               {activeError && (
-                <div className="flex items-start gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                <div className="flex items-start gap-2 rounded-lg border-2 border-[#0a0a0a] bg-white p-3 text-xs font-medium text-[#0a0a0a]">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#0a0a0a]" />
                   <span>{activeError}</span>
                 </div>
               )}
@@ -355,7 +333,7 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
                     if (validationError) setValidationError(null);
                   }}
                   placeholder={config.placeholder}
-                  className="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 text-sm text-[#0a0a0a] placeholder-neutral-400 transition focus:border-[#0a0a0a] focus:outline-none focus:ring-2 focus:ring-[#0a0a0a]/15"
                 />
               </div>
 
@@ -369,27 +347,27 @@ export default function LoginPage({ initialPortal = null }: LoginPageProps) {
                     if (validationError) setValidationError(null);
                   }}
                   placeholder="Enter your password (min. 8 characters)"
-                  className="w-full px-4 pr-10 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 pr-10 text-sm text-[#0a0a0a] placeholder-neutral-400 transition focus:border-[#0a0a0a] focus:outline-none focus:ring-2 focus:ring-[#0a0a0a]/15"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#0a0a0a]"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
 
-              <div className="pt-2 flex justify-center">
+              <div className="flex justify-center pt-2">
                 <button
                   type="submit"
                   disabled={loading || lockoutSeconds > 0}
-                  className={`w-full sm:w-auto sm:min-w-[140px] flex items-center justify-center gap-2 px-6 py-2.5 ${config.buttonBg} disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition cursor-pointer`}
+                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-6 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60 sm:w-auto sm:min-w-[160px] ${config.buttonBg}`}
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Verifying...
                     </>
                   ) : lockoutSeconds > 0 ? (

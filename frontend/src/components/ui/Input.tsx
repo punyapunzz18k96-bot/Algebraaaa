@@ -23,14 +23,14 @@ export default function Input({
 
       <input
         id={id}
-        className={`w-full px-3 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 ${
-          error ? 'border-red-500' : 'border-slate-300'
+        className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-[#0a0a0a] outline-none transition focus:border-[#0a0a0a] focus:ring-2 focus:ring-[#0a0a0a]/15 ${
+          error ? 'border-[#0a0a0a] ring-1 ring-[#0a0a0a]/20' : 'border-neutral-300'
         } ${className}`}
         {...props}
       />
 
       {error && (
-        <p className="text-sm text-red-600 mt-1">{error}</p>
+        <p className="mt-1 text-xs font-medium text-[#0a0a0a]">{error}</p>
       )}
     </div>
   );

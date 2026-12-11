@@ -37,30 +37,35 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-800">
+      <div className="flex flex-col gap-1 border-b border-neutral-200 pb-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-400">
+          IPDC • Depth Creates Advantage
+        </p>
+        <h1 className="font-display text-2xl font-bold text-[#0a0a0a]">
           {isManagement ? 'Management Dashboard' : 'Club Members Dashboard'}
         </h1>
 
-        <p className="text-slate-500 mt-1">
-          Welcome back, {user.full_name}! Here's your overview.
+        <p className="mt-0.5 text-sm text-neutral-500">
+          Welcome back, {user.full_name}. Here is your operational overview.
         </p>
       </div>
 
       {/* Role-based Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (
           <div
             key={stat.title}
-            className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm"
+            className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-[#0a0a0a]"
           >
-            <p className="text-sm text-slate-500">{stat.title}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">
+              {stat.title}
+            </p>
 
-            <h2 className="text-3xl font-bold text-slate-800 mt-2">
+            <h2 className="font-display mt-2 text-3xl font-bold text-[#0a0a0a]">
               {stat.value}
             </h2>
 
-            <p className="text-xs text-slate-400 mt-2">
+            <p className="mt-2 text-xs text-neutral-500">
               {stat.description}
             </p>
           </div>
@@ -68,8 +73,8 @@ export default function DashboardPage() {
       </div>
 
       {/* Recent Activities */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-800 mb-4">
+      <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <h2 className="font-display mb-4 text-lg font-bold text-[#0a0a0a]">
           {isManagement ? 'Recent Club Activities' : 'Club Activities'}
         </h2>
 
@@ -77,16 +82,24 @@ export default function DashboardPage() {
           {recentActivities.map((activity) => (
             <div
               key={activity.name}
-              className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3 last:border-0"
+              className="flex flex-col justify-between gap-2 border-b border-neutral-100 pb-3 last:border-0 sm:flex-row sm:items-center"
             >
               <div>
-                <p className="font-medium text-slate-800">
+                <p className="font-semibold text-[#0a0a0a]">
                   {activity.name}
                 </p>
-                <p className="text-sm text-slate-500">{activity.date}</p>
+                <p className="text-xs text-neutral-500">{activity.date}</p>
               </div>
 
-              <span className="text-sm font-medium text-slate-600">
+              <span
+                className={`inline-flex w-fit rounded-full px-3 py-0.5 text-xs font-semibold ${
+                  activity.status === 'Completed'
+                    ? 'bg-[#0a0a0a] text-white'
+                    : activity.status === 'Ongoing'
+                    ? 'border border-[#0a0a0a] bg-white text-[#0a0a0a]'
+                    : 'border border-neutral-300 bg-neutral-100 text-neutral-700'
+                }`}
+              >
                 {activity.status}
               </span>
             </div>
