@@ -1,0 +1,314 @@
+
+// ============================================================================
+// TEAM ALGEBRA - CLUB TRACKING SYSTEM
+// MEMBER 2 - AUTHENTICATION AND MEMBER MANAGEMENT
+//
+// FILE: member2-prisma-proposal.prisma
+//
+// STATUS: PROPOSED - FOR MEMBER 1 ARCHITECTURE REVIEW
+//
+// IMPORTANT:
+// 1. This is a separate proposal file.
+// 2. Do NOT replace database/prisma/schema.prisma.
+// 3. Do NOT generate migrations from this file.
+// 4. Do NOT execute database commands using this proposal.
+// 5. Primary-key conventions and FK deletion policies are PENDING.
+// 6. Relations to Member-3 Team and Section models are not yet integrated.
+// 7. Multi-role support and permission requirements require team approval.
+//
+// DATABASE: PostgreSQL
+// ORM: Prisma
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// USER MANAGEMENT
+// ============================================================================
+
+model User {
+  user_id       Int      @id @default(autoincrement())
+  name          String
+  email         String   @unique @db.VarChar(255)
+  password_hash String   @db.VarChar(255)
+  account_status String  @db.VarChar(50)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  // One User may have one associated Member record.
+  member Member?
+
+  // PROPOSED: Multiple roles per user.
+  // Retain only if approved by the team.
+  user_roles UserRole[]
+
+  @@map("users")
+}
+
+// ============================================================================
+// ROLE MANAGEMENT
+//
+// Confirmed application roles:
+// Admin, Student, Project Manager, Team Leader.
+//
+// Exact stored role strings and multi-role support are PENDING.
+// ============================================================================
+
+model Role {
+  role_id     Int      @id @default(autoincrement())
+  name        String   @unique @db.VarChar(50)
+  description String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  user_roles       UserRole[]
+  role_permissions RolePermission[]
+
+  @@map("roles")
+}
+
+// ============================================================================
+// PERMISSION MANAGEMENT
+//
+// PROPOSED: Retain only if the team approves granular permissions.
+// ============================================================================
+
+model Permission {
+  permission_id Int      @id @default(autoincrement())
+  name          String   @unique @db.VarChar(100)
+  description   String?
+  module        String?  @db.VarChar(50)
+
+  role_permissions RolePermission[]
+
+  @@map("permissions")
+}
+
+// ============================================================================
+// USER ROLE MAPPING
+//
+// PROPOSED: Supports multiple roles per user.
+// Multi-role requirement is PENDING.
+//
+// onDelete/onUpdate policies are REVIEW PLACEHOLDERS.
+// They are NOT approved referential-action decisions.
+// ============================================================================
+
+model UserRole {
+  user_role_id Int      @id @default(autoincrement())
+  user_id      Int
+  role_id      Int
+  created_at   DateTime @default(now())
+
+  // Optional audit reference.
+  // FK relationship to assigned_by is pending.
+  assigned_by Int?
+
+  user User @relation(
+    fields: [user_id],
+    references: [user_id],
+    onDelete: Restrict,
+    onUpdate: Cascade
+  )
+
+  role Role @relation(
+    fields: [role_id],
+    references: [role_id],
+    onDelete: Restrict,
+    onUpdate: Cascade
+  )
+
+  // A user cannot receive the same role twice.
+  @@unique([user_id, role_id])
+
+  // The unique composite index already supports queries
+  // beginning with user_id. No separate user_id index proposed.
+  //
+  // role_id is not the leading column of the unique index,
+  // so a separate role_id index is retained.
+  @@index([role_id])
+
+  @@map("user_roles")
+}
+
+// ============================================================================
+// ROLE PERMISSION MAPPING
+//
+// PROPOSED: Requires confirmation of granular permission requirements.
+// ============================================================================
+
+model RolePermission {
+  role_permission_id Int      @id @default(autoincrement())
+  role_id            Int
+  permission_id      Int
+  created_at         DateTime @default(now())
+
+  role Role @relation(
+    fields: [role_id],
+    references: [role_id],
+    onDelete: Restrict,
+    onUpdate: Cascade
+  )
+
+  permission Permission @relation(
+    fields: [permission_id],
+    references: [permission_id],
+    onDelete: Restrict,
+    onUpdate: Cascade
+  )
+
+  // Prevent duplicate permission assignment to the same role.
+  @@unique([role_id, permission_id])
+
+  // role_id is already the leading column of the unique index.
+  // permission_id index is retained for reverse lookups.
+  @@index([permission_id])
+
+  @@map("role_permissions")
+}
+
+// ============================================================================
+// MEMBER MANAGEMENT
+//
+// CONFIRMED REQUIREMENTS:
+// 1. Each student has an individual login.
+// 2. Each student belongs to one team.
+// 3. Each student belongs to one section within that team.
+// 4. Team sections: Frontend, Backend, Database.
+//
+// PENDING:
+// - Final table naming: members or students.
+// - Final primary-key convention.
+// - Team and Section model integration.
+// - Section-to-team consistency enforcement.
+// - Student USN requirement and format.
+// - Member status values and defaults.
+// ============================================================================
+
+model Member {
+  member_id Int @id @default(autoincrement())
+
+  // One-to-one relationship with User.
+  user_id Int @unique
+
+  // PENDING: Confirm whether every student must have a USN.
+  // Uniqueness is proposed; requiredness is not assumed.
+  student_usn String? @unique @db.VarChar(50)
+
+  // Additional member attributes are PROPOSED.
+  department   String?   @db.VarChar(100)
+  phone        String?   @db.VarChar(30)
+  joining_date DateTime? @db.Date
+
+  // Status values and default are PENDING.
+  member_status String @db.VarChar(50)
+
+  // Required references based on the one-team and one-section
+  // requirements. Parent models belong to Member 3.
+  team_id    Int
+  section_id Int
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // Referential-action policy is a review placeholder.
+  user User @relation(
+    fields: [user_id],
+    references: [user_id],
+    onDelete: Restrict,
+    onUpdate: Cascade
+  )
+
+  member_skills MemberSkill[]
+
+  // Team and Section Prisma relations will be added only after
+  // Member-3 model names, primary keys and inverse relations
+  // have been reviewed and approved.
+  //
+  // Scalar FK fields alone do not create database foreign keys.
+  // These references must be integrated before final schema approval.
+
+  @@index([team_id])
+  @@index([section_id])
+  @@index([member_status])
+
+  @@map("members")
+}
+
+// ============================================================================
+// MEMBER SKILLS
+//
+// PROPOSED SIMPLE VERSION:
+// Store skill names directly against each member.
+//
+// ALTERNATIVE NORMALIZED VERSION:
+// skills + member_skills(member_id, skill_id, skill_level).
+//
+// Final design is PENDING.
+// ============================================================================
+
+model MemberSkill {
+  member_skill_id Int @id @default(autoincrement())
+
+  member_id  Int
+  skill_name String  @db.VarChar(100)
+  skill_level String? @db.VarChar(50)
+
+  // Deletion policy is PENDING.
+  // Restrict is used as a review placeholder instead of Cascade.
+  member Member @relation(
+    fields: [member_id],
+    references: [member_id],
+    onDelete: Restrict,
+    onUpdate: Cascade
+  )
+
+  // Prevent duplicate skill names for one member.
+  @@unique([member_id, skill_name])
+
+  // Composite unique index already supports member_id lookups.
+  // No additional member_id index is proposed.
+
+  @@map("member_skills")
+}
+
+// ============================================================================
+// ARCHITECTURE REVIEW REGISTER
+// ============================================================================
+//
+// CONFIRMED:
+// - Individual student login.
+// - One team per student.
+// - One section per student within that team.
+// - Frontend, Backend and Database sections.
+// - Application roles: Admin, Student, Project Manager, Team Leader.
+//
+// PENDING:
+// 1. INTEGER identity primary-key convention.
+// 2. Final naming: members or students.
+// 3. Final naming of user_id and member_id.
+// 4. Whether multiple roles per user are supported.
+// 5. Whether granular permissions are required.
+// 6. Whether student_usn is mandatory.
+// 7. USN format and validation rules.
+// 8. User and Member account status values/defaults.
+// 9. Team and Section relation integration with Member 3.
+// 10. Section-to-team consistency enforcement.
+// 11. Final foreign-key deletion/update policies.
+// 12. MemberSkill simple or normalized design.
+// 13. Skill-level representation.
+// 14. Whether assigned_by requires a User foreign key.
+//
+// IMPORTANT:
+// No unresolved decision above is treated as approved.
+//
+// ============================================================================
+// END OF MEMBER 2 PROPOSAL
+// ============================================================================

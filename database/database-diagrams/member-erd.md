@@ -1,31 +1,85 @@
 # Member ER Diagram
 
+**Member 2 – Member Management** · PostgreSQL + Prisma · **PROPOSED** pending Member-1 + team. `schema.prisma`, migrations, other ERDs untouched. 
+
 ## Purpose
 
-Show entities and relationships for members/students, teams, and sections.
+Member profile + team + section + skills. `members`, `member_skills`; conditional `skills`; `users`. Confirmed: one team; one section in team; sections Frontend/Backend/Database; individual login. 
 
 ## Scope
 
-- Member/team/section subset of the schema.
+- `members` (student; `members` vs `students` pending; `member_id` vs `student_id`.) 
+- `teams`,`sections` external references; pending Member1/3; team→section. 
+- `member_skills` simple vs normalized `skills`. 
+- `member_status`,`student_usn`,`department`,`phone`,`joining_date`, timestamps proposed + pending. 
 
 ## Status
-
-**Diagram not yet designed.** This file is a placeholder.
-
-**TODO: The member ERD must be designed and reviewed before it is added here.**
-
-- Confirmed: every student has an individual login account; each student belongs to only one team; each team has Frontend, Backend, and Database sections; each student belongs to one section within their team.
-- Final member entities, keys, and cardinality pending; nothing is drawn yet.
-- When added, use **Mermaid ER diagram syntax** (`erDiagram`) where appropriate.
+**PROPOSED – not yet designed-approved;** Mermaid render + review pending. 
 
 ## Relevant database design details
+- `users` **1:1** `members`. 
+- `teams` **1:N** `members`. `sections` **1:N** `members`. `teams` **1:N** `sections`. 
+- `members` **1:N** `member_skills`. `skills` **1:N** `member_skills`; `members` **M:N** `skills`. 
+- No duplicate `member_skills`. Section→team match. 
 
-- Placeholder only; no diagram content yet.
-- Confirmed inputs: one team per student; each team has Frontend, Backend, Database sections; one section per student; individual login.
-- Module docs: `modules/members.md`, `modules/teams.md`. Target output: Mermaid `erDiagram`.
+```mermaid
+erDiagram
+    users ||--o| members : "has profile"
+    teams ||--o{ members : "has"
+    sections ||--o{ members : "contains"
+    teams ||--o{ sections : "has"
+    members ||--o{ member_skills : "has"
+    skills ||--o{ member_skills : "linked"
+
+    users {
+        integer user_id PK
+        varchar name
+        varchar email UK
+    }
+
+    members {
+        integer member_id PK
+        integer user_id FK
+        varchar student_usn UK
+        varchar department
+        varchar phone
+        date joining_date
+        varchar member_status
+        integer team_id FK
+        integer section_id FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    teams {
+        integer team_id PK
+        varchar name
+    }
+
+    sections {
+        integer section_id PK
+        integer team_id FK
+        varchar name
+    }
+
+    member_skills {
+        integer member_skill_id PK
+        integer member_id FK
+        integer skill_id FK
+        varchar skill_name
+        varchar skill_level
+    }
+
+    skills {
+        integer skill_id PK
+        varchar name UK
+    }
+```
+
+**Simple vs normalized `member_skills`.** Simple: `member_skills(member_skill_id, member_id, skill_name, skill_level)`, `UNIQUE(member_id,skill_name)`; drop `skills`. Normalized: `member_skills(member_id,skill_id,skill_level)`, `UNIQUE(member_id,skill_id)`, `skills`. Shown diagram includes conditional `skills` + `skill_id`, while `skill_name` noted for simple. `skills` not created if simple chosen; **not unsupported** if chosen; pending. 
+
+## Confirmed
+**[CONFIRMED]** individual login; one team; one section in team; Frontend/Backend/Database. **[PROPOSED]** `members`,`member_skills`,`skills`, attributes. **[PENDING]** parent key names/types; `student_usn` + UNIQUE; `member_status`; `skill_level`. 
 
 ## Pending decisions
-
-- [ ] Member entities/attributes/keys.
-- [ ] Team Leader assignment model.
-- [ ] ERD review sign-off; Mermaid content.
+- [ ] members vs students; PK name/type; `user_id`; `team_id`,`section_id`; section→team; `student_usn`; `member_status`; `department`,`phone`,`joining_date`; timestamps; `member_skills` simple/normalized; `skill_level`; `skills`; FK policy; render + review. 
