@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../../../services/authService';
+import OrcaBreachStage from '../components/OrcaBreachStage';
 import ipdcLogo from '../../../assets/ipdc-logo.jpg';
-import orcaHero from '../../../assets/orca-hero.jpg';
 import './LoginPage.css';
 
 export default function LoginPage() {
@@ -128,10 +128,8 @@ export default function LoginPage() {
       {/* Soft studio halo behind hero */}
       <div className="ipdc-bg-halo" aria-hidden="true" />
 
-      {/* Left leaping orca splash artwork */}
-      <div className="ipdc-bg-orca-wrap" aria-hidden="true">
-        <img src={orcaHero} alt="" className="ipdc-bg-orca-img" />
-      </div>
+      {/* Left leaping orca suspended in air with falling water */}
+      <OrcaBreachStage />
 
       {/* Bottom sweeping waves */}
       <svg

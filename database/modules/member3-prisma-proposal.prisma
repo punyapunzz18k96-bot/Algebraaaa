@@ -1,0 +1,372 @@
+// ============================================================================
+// MEMBER 3 – PROPOSED Prisma-compatible model definitions (REVIEW ONLY)
+// Club Tracking System – Projects, Teams, Tasks, Progress, Submissions
+// ----------------------------------------------------------------------------
+// STATUS: PROPOSED – pending Member 1 + team. NOT applied. 
+// - Separate proposal. **Do NOT** replace or modify `database/prisma/schema.prisma`.
+// - No migrations. No DB commands. No confirmed-rule changes. No invented rules.
+// - Conventions proposed: `INTEGER` autoincrement; `<entity>_id`; snake_case;
+//   timestamps; UNIQUE/CHECK/index; referential policy PENDING; canonical naming
+//   pending; `members` vs `students`; `progress_updates` + `submissions`
+//   reconciliation; `assigned_to_member_id` + `task_assignments`. 
+// PostgreSQL + Prisma + Node.js + TypeScript.
+// ============================================================================
+
+generator client { provider = "prisma-client-js" } // match version at integration; not run
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+// ----------------------------------------------------------------------------
+// PROJECTS
+// Confirmed: Admin + PM create; PM views managed + progress; project status; 
+// one active project per student; multi tasks per student in project.
+// ----------------------------------------------------------------------------
+model Project {
+  project_id       Int      @id @default(autoincrement())
+  project_name     String   @db.VarChar(255)
+  description      String?
+  manager_user_id  Int?     // project-manager relationship; NOT imply PM-only creation; Admin + PM; `manager_user_id`; pending
+  created_by_user_id Int?   // creator; Admin + PM; pending
+  start_date       DateTime? @db.Date
+  end_date         DateTime? @db.Date
+  project_status   String   @db.VarChar(50) // value set + DEFAULT pending; `project_status`. proposed not asserted
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt // pending
+
+  tasks            Task[]
+  project_teams    ProjectTeam[]
+  project_managers ProjectManager[] // optional
+  project_history  ProjectHistory[] // optional; shared `audit_logs` pending
+  // `manager`/`creator` User relations + inverse + `documents`,`progress` at integration.
+
+  @@index([manager_user_id])
+  @@index([created_by_user_id])
+  @@index([project_status])
+  @@index([start_date])
+  @@index([end_date])
+  // `end_date >= start_date` CHECK pending
+  @@map("projects")
+}
+
+model ProjectTeam {
+  project_team_id Int      @id @default(autoincrement())
+  project_id      Int
+  team_id         Int
+  assigned_at     DateTime? // pending
+  removed_at      DateTime? // pending
+  created_at      DateTime @default(now())
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Restrict, onUpdate: Cascade) // policy PENDING
+  team    Team    @relation(fields: [team_id], references: [team_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([project_id, team_id])
+  @@index([project_id])
+  @@index([team_id])
+  @@map("project_teams")
+}
+
+model ProjectManager { // PROPOSED; include if multi-manager/history; else `projects.manager_user_id`
+  project_manager_id Int      @id @default(autoincrement())
+  project_id         Int
+  manager_user_id    Int
+  assigned_at        DateTime? // pending
+  revoked_at         DateTime? // pending
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Restrict, onUpdate: Cascade)
+  // `manager` User + inverse at integration
+
+  @@index([project_id])
+  @@index([manager_user_id])
+  @@map("project_managers")
+}
+
+model ProjectHistory { // PROPOSED; reconcile shared `audit_logs` + `task_comments` + `progress_updates` + `submission_reviews` + Member4
+  project_history_id Int      @id @default(autoincrement())
+  project_id         Int
+  event_type         String   @db.VarChar(50)
+  changed_by_user_id Int? // pending
+  old_value          String? // JSON/text; pending
+  new_value          String?
+  changed_at         DateTime @default(now())
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([project_id])
+  @@map("project_history")
+}
+
+// ----------------------------------------------------------------------------
+// TEAMS + SECTIONS + MEMBERSHIP
+// Confirmed: team per student; section per student; Frontend/Backend/Database; 
+// one active team; history + active separation; leaders; projects↔teams.
+// `members` + `users` OWNED MEMBER 2; not recreated.
+// ----------------------------------------------------------------------------
+model Team {
+  team_id       Int      @id @default(autoincrement())
+  team_name     String   @db.VarChar(255) // `team_name` vs `name`; UNIQUE pending
+  description   String?
+  team_leader_id Int?    // FK→users.user_id OR `team_members.is_leader`; pending
+  created_at    DateTime @default(now()) // pending
+  updated_at    DateTime @updatedAt      // pending
+
+  sections      Section[]
+  team_members  TeamMember[] // if history; may conflict with `members.team_id`
+  project_teams ProjectTeam[]
+  // `members` confirmed/proposed `team_id`,`section_id`; inverse at integration
+
+  @@index([team_leader_id])
+  @@map("teams")
+}
+
+model Section {
+  section_id   Int      @id @default(autoincrement())
+  team_id      Int
+  name         String   @db.VarChar(50) // `name` vs `section_name`; confirmed Frontend/Backend/Database
+  created_at   DateTime @default(now()) // pending
+
+  team Team @relation(fields: [team_id], references: [team_id], onDelete: Restrict, onUpdate: Cascade)
+
+  // simple confirmed model may use enum + `members.section_name`; or `members.section_id`.
+  // `members.section_id→section_id`; `section→team` match; inverse at integration.
+
+  @@unique([team_id, name])
+  @@index([team_id])
+  @@map("sections")
+}
+
+model TeamMember { // PROPOSED history + active; reconcile `members.team_id`,`section_id`. NOT create `members`.
+  team_member_id  Int      @id @default(autoincrement())
+  member_id       Int
+  team_id         Int
+  section_id      Int? // confirmed `members.section_id`; NOT NULL currently in member2 proposal; pending
+  membership_status String @db.VarChar(50) // proposed; value set + DEFAULT pending
+  is_leader       Boolean? // leader alternative; pending
+  team_role       String?  @db.VarChar(50) // pending; no invented
+  joined_at       DateTime? // `joined_at`,`started_at`; `members.joining_date` separate; pending
+  left_at         DateTime? // `left_at`,`ended_at`,`revoked_at`; pending
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  team    Team    @relation(fields: [team_id], references: [team_id], onDelete: Restrict, onUpdate: Cascade)
+  // `member Member`, `section Section`, `assigned_by` at integration
+
+  @@index([member_id])
+  @@index([team_id])
+  @@index([section_id])
+  @@index([membership_status])
+  // active partial unique e.g. UNIQUE(member_id) WHERE active + left_at IS NULL 
+  // OR `UNIQUE(member_id)` current-only; proposal only; not executed
+  @@map("team_members")
+}
+
+// ----------------------------------------------------------------------------
+// TASKS
+// Confirmed: task→project; task→ONE student; multi tasks per student; PM+TL create+assign;
+// Admin+PM+TL review/approve completed; one active project per member (projects/teams).
+// ----------------------------------------------------------------------------
+model Task {
+  task_id               Int      @id @default(autoincrement())
+  project_id            Int
+  title                 String   @db.VarChar(255)
+  description           String?
+  assigned_to_member_id Int      // one assigned student; `assigned_student_id` pending; NOT M:N
+  created_by_user_id    Int? // created/assigned authorization; pending
+  assigned_by_user_id   Int? // `assigned_by`; `created_by` separate; pending
+  assigned_at           DateTime? // `assigned_date`; type; pending
+  deadline              DateTime? // `due_date`; `DATE` vs `TIMESTAMPTZ`; pending
+  priority              String?   @db.VarChar(50) // pending; `{low,medium,high}` not asserted
+  task_status           String    @db.VarChar(50) // value set + DEFAULT pending; `status`. proposed not asserted
+  reviewed_by_user_id   Int? // `reviewed_by`; `approved_by`; Admin+PM+TL; pending
+  reviewed_at           DateTime? // `review_date`; pending
+  review_remarks        String?   // `reviewer_comments`,`rejection_reason`; pending
+  created_at            DateTime @default(now())
+  updated_at            DateTime @updatedAt
+
+  project Project @relation(fields: [project_id], references: [project_id], onDelete: Restrict, onUpdate: Cascade)
+  // `assigned Member`, `created_by`, `assigned_by`, `reviewed_by` + inverse at integration
+
+  task_assignments TaskAssignment[] // optional history; UNIQUE(task_id) if current-assignment table
+  task_comments    TaskComment[]
+  progress_updates ProgressUpdate[]
+  submissions      Submission[]
+  // `submission_reviews` review task or submissions pending
+
+  @@index([project_id])
+  @@index([assigned_to_member_id])
+  @@index([project_id, assigned_to_member_id])
+  @@index([task_status])
+  @@index([deadline])
+  @@index([priority])
+  @@index([created_by_user_id])
+  @@index([assigned_by_user_id])
+  @@index([reviewed_by_user_id])
+  @@map("tasks")
+}
+
+model TaskAssignment { // PROPOSED; optional; don't contradict task→one currently assigned member
+  task_assignment_id Int      @id @default(autoincrement())
+  task_id            Int
+  member_id          Int
+  assigned_by_user_id Int? // pending
+  assigned_at        DateTime? // pending
+  unassigned_at      DateTime? // pending
+  created_at         DateTime @default(now())
+
+  task Task @relation(fields: [task_id], references: [task_id], onDelete: Cascade, onUpdate: Cascade) // policy PENDING
+  // `member`, `assigned_by` at integration
+
+  @@unique([task_id]) // only if `task_assignments` is canonical current assignment; otherwise history + pending
+  @@index([task_id])
+  @@index([member_id])
+  @@map("task_assignments")
+}
+
+model TaskComment {
+  task_comment_id   Int      @id @default(autoincrement())
+  task_id           Int
+  comment_by_user_id Int? // `comment_by`; `member_id`; `user_id`. pending
+  comment_text      String   // content
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt // confirmed immutable applies daily updates, NOT comments; pending
+  edited_at         DateTime? // pending
+
+  task Task @relation(fields: [task_id], references: [task_id], onDelete: Restrict, onUpdate: Cascade)
+  // `commenter` at integration
+
+  @@index([task_id])
+  @@index([created_at])
+  @@map("task_comments")
+}
+
+// ----------------------------------------------------------------------------
+// DAILY PROGRESS – confirmed daily-work-update + `progress_updates` proposed reconciliation
+// ----------------------------------------------------------------------------
+model ProgressUpdate {
+  progress_id          Int      @id @default(autoincrement())
+  member_id            Int      // `assigned_to_member_id`,`student_id`,`member_id`. task-stated `assignment_id` alternative
+  task_id              Int      // **CONFIRMED member + task + day**; canonical uniqueness `(member_id,task_id,work_date)`. `assignment_id` may augment
+  assignment_id        Int?     // task-stated; FK→`task_assignments`. pending; alt UNIQUE(assignment_id,work_date) if canonical
+  work_date            DateTime @db.Date // `day`,`date`,`progress_date`; day boundary; `created_at` separate. NOT invented type
+  completion_percentage Int?    // task-stated; `CHECK 0..100`; `INTEGER` vs `NUMERIC`. confirm. `0`,`100`. 
+  work_description     String? // proposed; `description`,`work_done`. required? pending
+  created_at           DateTime @default(now())
+  created_by           Int? // proposed; not required if member. pending
+
+  task Task @relation(fields: [task_id], references: [task_id], onDelete: Restrict, onUpdate: Cascade) // policy PENDING
+  // `member Member`, `assignment TaskAssignment`, `created_by_user` at integration
+
+  // CONFIRMED + pending DB enforcement; app enforces insert-only. final column pending:
+  @@unique([member_id, task_id, work_date])   // **UNIQUE(member_id,task_id,work_date); one per student per task per day**
+  // alt if `assignment_id` canonical INSTEAD of member_id/task_id + day checks: @@unique([assignment_id, work_date])
+  // no `UPDATE` + no `DELETE` insert-only enforcement pending; no trigger created.
+  @@index([member_id])
+  @@index([task_id])
+  @@index([member_id, task_id])
+  @@index([member_id, work_date])
+  @@index([task_id, work_date])
+  @@index([created_at])
+  @@map("progress_updates")
+}
+
+// ----------------------------------------------------------------------------
+// WORK SUBMISSIONS + FILES + REVIEWS  + `submissions` reconciliation pending
+// ----------------------------------------------------------------------------
+model Submission {
+  submission_id    Int      @id @default(autoincrement())
+  task_id          Int
+  member_id        Int?     // submitter; if omitted join `tasks.assigned_to_member_id`; `student_id`. pending
+  work_date        DateTime? @db.Date // if canonical daily update. `submission_date`. pending
+  submitted_at     DateTime? // `created_at`. pending
+  created_at       DateTime @default(now())
+  work_description String? // `submission_content`,`summary`. pending
+  completion_percentage Int? // `CHECK 0..100`. pending
+  status           String?  @db.VarChar(50) // `submission_status`,`approval_status`. value set + DEFAULT pending
+  // If `submissions` canonical confirmed daily update:
+  // @@unique([member_id, task_id, work_date]); insert-only; no edit after submit. 
+  // Avoid double-applying BR-11/12 to `progress_updates` + `submissions`. 
+
+  submission_files   SubmissionFile[]
+  submission_reviews SubmissionReview[]
+  ai_reviews         AiReview[] // [include only if AI evidence assessment approved]; keep separate from human
+
+  task Task @relation(fields: [task_id], references: [task_id], onDelete: Restrict, onUpdate: Cascade)
+  // `member`, `created_by`, `submitted_by` at integration
+
+  @@index([task_id])
+  @@index([member_id])
+  @@index([work_date])
+  @@index([submitted_at])
+  @@index([status])
+  @@map("submissions")
+}
+
+model SubmissionFile {
+  submission_file_id Int      @id @default(autoincrement())
+  submission_id      Int
+  file_name          String   @db.VarChar(255)
+  file_url           String   @db.VarChar(2048) // `storage_reference`,`file_path`,`storage_key`. storage backend pending; no secrets
+  file_type          String?  @db.VarChar(100) // `mime_type`. pending
+  file_size_bytes    BigInt? // **BIGINT** not INTEGER; `CHECK >= 0`. Prisma BigInt; serialize JSON BigInt carefully. not JSON `.stringify` raw. 
+  uploaded_by        Int? // `users.user_id`,`members.member_id`. pending
+  uploaded_at        DateTime @default(now()) // `created_at`. pending
+
+  submission Submission @relation(fields: [submission_id], references: [submission_id], onDelete: Cascade, onUpdate: Cascade) // policy PENDING
+
+  @@index([submission_id])
+  @@index([file_type])
+  @@index([uploaded_by])
+  @@map("submission_files")
+}
+
+model SubmissionReview {
+  submission_review_id Int      @id @default(autoincrement())
+  submission_id        Int
+  reviewed_by          Int? // `reviewer_user_id`,`reviewed_by_user_id`,`approved_by`. Admin+PM+TL + Team-Leader-specific. pending
+  review_status        String? @db.VarChar(50) // `approval_status`,`decision`. proposed `{approved,rejected,pending_review}`; `approved`,`rejected`. not asserted
+  reviewed_at          DateTime? // `review_date`. pending
+  review_remarks       String?   // `reviewer_comments`,`rejection_reason`. pending
+  approved_at          DateTime? // pending
+  rejected_at          DateTime? // pending
+  created_at           DateTime @default(now())
+
+  submission Submission @relation(fields: [submission_id], references: [submission_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([submission_id])
+  @@index([reviewed_by])
+  @@index([reviewed_at])
+  @@index([review_status])
+  @@map("submission_reviews")
+}
+
+model AiReview { // PROPOSED; include only if approved. KEEP SEPARATE from `submission_reviews`. no invented rules.
+  ai_review_id   Int      @id @default(autoincrement())
+  submission_id  Int
+  ai_model_name  String?  @db.VarChar(255) // can't disclose model names in user-facing output; DB name pending; no secrets
+  ai_result      String?  // pending
+  ai_score       Float?   // type + range pending; not `CHECK` invented
+  ai_feedback    String?  // pending
+  created_at     DateTime @default(now()) // `ai_generated_at`. pending
+
+  submission Submission @relation(fields: [submission_id], references: [submission_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([submission_id])
+  @@map("ai_reviews")
+}
+
+// ============================================================================
+// SAMPLE DATA + TESTS (not executed; test-only; no real PII/passwords):
+//
+// Create project Admin/PM; assign PM; create team + Frontend/Backend/Database;
+// add member to team+section; reject second active team; assign leader; connect
+// project team; create task + assign one student; reject second assigned; add
+// multiple tasks same project; reject task on second active project; comment; 
+// progress `work_date`,`completion_percentage 0/50/100`, reject `-1`,`101`;
+// reject duplicate member+task+day; reject update after submit; submit + file +
+// review approve/reject; conditional `ai_reviews` separate; project history; 
+// documents separation. 
+//
+// projects:(1,'Club Tracking',manager_user_id=PM,project_status='active')
+// teams:(1,'Team Algebra'); sections Frontend/Backend/Database;
+// tasks:(1,project_id=1,title='Build database',assigned_to_member_id=1,task_status='in_progress')
+// progress_updates:(1,member_id=1,task_id=1,work_date='2026-12-04',completion_percentage=75,work_description='test')
+// submissions/submission_files/submission_reviews sample test-only. 
+// ============================================================================
