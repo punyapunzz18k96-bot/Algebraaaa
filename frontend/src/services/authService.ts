@@ -129,7 +129,6 @@ export const authService = {
     }
 
     const cleanIdentifier = sanitizeInput(credentials.identifier);
-    const portal: LoginPortalType = credentials.portalType === 'ADMIN' ? 'ADMIN' : 'MEMBER';
 
     if (!cleanIdentifier || credentials.password.length < 8) {
       this.recordFailedAttempt();
@@ -143,19 +142,16 @@ export const authService = {
           {
             identifier: cleanIdentifier,
             password: credentials.password,
-            portalType: portal,
           }
         );
 
         const userRole = response.data.user.role;
-        if (!PORTAL_ALLOWED_ROLES[portal].includes(userRole)) {
-          this.recordFailedAttempt();
-          throw new Error('Your account role is not authorized for this login portal.');
-        }
+        const resolvedPortal: LoginPortalType =
+          userRole === 'ADMIN' || userRole === 'COORDINATOR' ? 'ADMIN' : 'MEMBER';
 
         const fullSession: AuthSession = {
           ...response.data,
-          portalType: portal,
+          portalType: resolvedPortal,
           lastActivityAt: Date.now(),
         };
 
@@ -173,30 +169,27 @@ export const authService = {
     const idLower = cleanIdentifier.toLowerCase();
     let role: UserRole;
 
-    if (portal === 'ADMIN') {
+    if (idLower.includes('coord')) {
+      if (!idLower.endsWith('@aiet.org.in')) {
+        this.recordFailedAttempt();
+        throw new Error('Coordinator login requires an official @aiet.org.in email.');
+      }
+      role = 'COORDINATOR';
+    } else if (idLower.includes('admin') || idLower.includes('ceo')) {
       if (!idLower.endsWith('@aiet.org.in')) {
         this.recordFailedAttempt();
         throw new Error('Admin login requires an official @aiet.org.in email.');
       }
-      role = idLower.includes('coord') ? 'COORDINATOR' : 'ADMIN';
+      role = 'ADMIN';
+    } else if (idLower.includes('pm') || idLower.includes('manager')) {
+      role = 'PROJECT_MANAGER';
+    } else if (idLower.includes('lead')) {
+      role = 'TEAM_LEADER';
     } else {
-      if (idLower.includes('admin') || idLower.includes('coord') || idLower.includes('ceo')) {
-        this.recordFailedAttempt();
-        throw new Error('Administrative and leadership accounts must sign in through the Admin portal.');
-      }
-      if (idLower.includes('pm') || idLower.includes('manager')) {
-        role = 'PROJECT_MANAGER';
-      } else if (idLower.includes('lead')) {
-        role = 'TEAM_LEADER';
-      } else {
-        role = 'MEMBER';
-      }
+      role = 'MEMBER';
     }
 
-    if (!PORTAL_ALLOWED_ROLES[portal].includes(role)) {
-      this.recordFailedAttempt();
-      throw new Error('Role mismatch for the selected login portal.');
-    }
+    const portal: LoginPortalType = PORTAL_ALLOWED_ROLES.ADMIN.includes(role) ? 'ADMIN' : 'MEMBER';
 
     const status: AccountStatus = idLower.includes('suspended')
       ? 'SUSPENDED'

@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
 import LoginPage from '../features/auth/pages/LoginPage';
+import RegisterPage from '../features/auth/pages/RegisterPage';
 import AccountStatusPage from '../features/auth/pages/AccountStatusPage';
 import AccessDeniedPage from '../features/auth/pages/AccessDeniedPage';
 import AnalyticsPage from '../features/analytics/AnalyticsPage';
@@ -29,6 +30,7 @@ export default function AppRoutes() {
       <Routes>
         {/* Auth pages — outside MainLayout */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/account-status" element={<AccountStatusPage />} />
 
         <Route element={<MainLayout />}>

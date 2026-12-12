@@ -1,0 +1,573 @@
+:root {
+  --ipdc-black: #0a0a0a;
+  --ipdc-charcoal: #1f1f1f;
+  --ipdc-ink: #171717;
+  --ipdc-muted: #6b7280;
+  --ipdc-subtle: #9ca3af;
+  --ipdc-border: #e5e7eb;
+  --ipdc-border-strong: #d1d5db;
+  --ipdc-canvas: #f5f5f5;
+  --ipdc-white: #ffffff;
+}
+
+.ipdc-signin-page {
+  --font-sans: "Mona Sans", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Mona Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 28% 35%, #ffffff 0%, #f3f4f6 55%, #ebebeb 100%);
+  color: var(--ipdc-black);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01" 1, "cv01" 1;
+  letter-spacing: -0.005em;
+}
+
+/* Decorative background layers */
+.ipdc-bg-halo {
+  position: absolute;
+  left: 6%;
+  top: 10%;
+  width: 680px;
+  height: 680px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(243, 244, 246, 0.55) 55%, rgba(255, 255, 255, 0) 75%);
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.03);
+  pointer-events: none;
+  z-index: 0;
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-bg-halo {
+    display: block;
+  }
+}
+
+.ipdc-bg-orca-wrap {
+  position: absolute;
+  left: -140px;
+  bottom: 0;
+  height: 72vh;
+  width: auto;
+  display: none;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-bg-orca-wrap {
+    display: flex;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ipdc-bg-orca-wrap {
+    left: -160px;
+    height: 78vh;
+  }
+}
+
+.ipdc-bg-orca-img {
+  height: 100%;
+  width: auto;
+  max-width: none;
+  display: block;
+  object-fit: contain;
+  object-position: left bottom;
+  mix-blend-mode: multiply;
+  filter: contrast(1.12) brightness(1.03);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 76%, rgba(0, 0, 0, 0) 99%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 76%, rgba(0, 0, 0, 0) 99%);
+}
+
+.ipdc-bg-top-wave {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 460px;
+  height: 300px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ipdc-bg-bottom-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 180px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Top Header */
+.ipdc-signin-header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-signin-header {
+    padding: 24px 48px;
+  }
+}
+
+.ipdc-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ipdc-header-brand-divider {
+  width: 1px;
+  height: 24px;
+  background-color: #d4d4d4;
+  display: none;
+}
+
+.ipdc-header-tagline {
+  display: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ipdc-ink);
+}
+
+@media (min-width: 640px) {
+  .ipdc-header-brand-divider {
+    display: block;
+  }
+
+  .ipdc-header-tagline {
+    display: inline-block;
+  }
+}
+
+.ipdc-secure-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background-color: var(--ipdc-black);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: var(--ipdc-white);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Main Stage */
+.ipdc-signin-main {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 24px 48px;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-signin-main {
+    padding: 12px 48px 56px;
+  }
+}
+
+.ipdc-signin-container {
+  width: 100%;
+  max-width: 1400px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-signin-container {
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 40px;
+  }
+}
+
+/* Hero Column */
+.ipdc-hero-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-hero-col {
+    padding-left: 440px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ipdc-hero-col {
+    padding-left: 550px;
+  }
+}
+
+.ipdc-hero-logo {
+  width: 170px;
+  height: auto;
+  display: block;
+  mix-blend-mode: multiply;
+}
+
+.ipdc-hero-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--ipdc-black);
+}
+
+@media (min-width: 640px) {
+  .ipdc-hero-heading {
+    font-size: 44px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .ipdc-hero-heading {
+    font-size: 50px;
+  }
+}
+
+.ipdc-hero-heading-light {
+  display: block;
+  font-weight: 700;
+}
+
+.ipdc-hero-heading-bold {
+  display: block;
+  font-weight: 800;
+}
+
+.ipdc-hero-copy {
+  margin: 0;
+  max-width: 340px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #374151;
+}
+
+.ipdc-feature-list {
+  margin-top: 6px;
+  padding-left: 16px;
+  border-left: 1.5px solid #d1d5db;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ipdc-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ipdc-ink);
+}
+
+.ipdc-feature-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background-color: #e5e7eb;
+  color: var(--ipdc-black);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Sign In Card */
+.ipdc-card-col {
+  display: flex;
+  justify-content: center;
+}
+
+.ipdc-signin-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin-top: 36px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.96) 50%, rgba(255, 255, 255, 0.99) 100%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(229, 231, 235, 0.95);
+  border-radius: 28px;
+  padding: 58px 32px 30px;
+  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.16);
+}
+
+@media (min-width: 640px) {
+  .ipdc-signin-card {
+    padding: 62px 36px 32px;
+  }
+}
+
+.ipdc-card-emblem {
+  position: absolute;
+  top: -44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88px;
+  height: 88px;
+  padding: 8px;
+  border-radius: 9999px;
+  background-color: var(--ipdc-white);
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ipdc-card-emblem-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.ipdc-card-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ipdc-black);
+}
+
+.ipdc-card-subtitle {
+  margin: 6px 0 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ipdc-muted);
+}
+
+.ipdc-signin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ipdc-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ipdc-form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ipdc-ink);
+}
+
+.ipdc-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ipdc-input-icon-left {
+  position: absolute;
+  left: 14px;
+  color: var(--ipdc-ink);
+  pointer-events: none;
+}
+
+.ipdc-form-input {
+  width: 100%;
+  padding: 12px 14px 12px 42px;
+  font-size: 14px;
+  color: var(--ipdc-black);
+  background-color: var(--ipdc-white);
+  border: 1px solid var(--ipdc-border-strong);
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ipdc-form-input-password {
+  padding-right: 42px;
+}
+
+.ipdc-form-input::placeholder {
+  color: var(--ipdc-subtle);
+}
+
+.ipdc-form-input:focus {
+  border-color: var(--ipdc-black);
+  box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.1);
+}
+
+.ipdc-eye-btn {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: var(--ipdc-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ipdc-eye-btn:hover {
+  color: var(--ipdc-black);
+}
+
+.ipdc-form-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--ipdc-ink);
+}
+
+.ipdc-remember-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.ipdc-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--ipdc-black);
+  cursor: pointer;
+}
+
+.ipdc-forgot-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ipdc-ink);
+  cursor: pointer;
+}
+
+.ipdc-forgot-link:hover {
+  text-decoration: underline;
+}
+
+.ipdc-alert-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ipdc-black);
+  border-radius: 10px;
+  background-color: var(--ipdc-canvas);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ipdc-black);
+}
+
+.ipdc-btn-primary {
+  width: 100%;
+  margin-top: 4px;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--ipdc-black);
+  color: var(--ipdc-white);
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.ipdc-btn-primary:hover:not(:disabled) {
+  background-color: #262626;
+}
+
+.ipdc-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ipdc-or-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: var(--ipdc-muted);
+}
+
+.ipdc-or-divider::before,
+.ipdc-or-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--ipdc-border);
+}
+
+.ipdc-btn-outline {
+  width: 100%;
+  padding: 12px 20px;
+  border: 1.5px solid var(--ipdc-ink);
+  border-radius: 9999px;
+  background-color: var(--ipdc-white);
+  color: var(--ipdc-black);
+  font-size: 14.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ipdc-btn-outline:hover {
+  background-color: var(--ipdc-black);
+  color: var(--ipdc-white);
+}
+
+.ipdc-card-bottom {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ipdc-muted);
+}
+
+.ipdc-signup-link {
+  font-weight: 700;
+  color: var(--ipdc-black);
+  text-decoration: none;
+}
+
+.ipdc-signup-link:hover {
+  text-decoration: underline;
+}
