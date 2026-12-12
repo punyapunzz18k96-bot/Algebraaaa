@@ -11,7 +11,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
-  const [usn, setUsn] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [section, setSection] = useState<TeamSection>('Frontend');
   const [role, setRole] = useState<RegistrationRole>('MEMBER');
@@ -30,13 +30,13 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!usn.trim()) {
-      setError('Please enter your Student USN.');
+    if (!/^[a-zA-Z0-9._-]{3,}$/.test(username.trim())) {
+      setError('Username must be at least 3 characters (letters, numbers, ., _, or -).');
       return;
     }
 
-    if (!/^[^\s@]+@aiet\.org\.in$/i.test(email.trim())) {
-      setError('Please use your official @aiet.org.in institutional email.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address (e.g., name@gmail.com).');
       return;
     }
 
@@ -95,7 +95,7 @@ export default function RegisterPage() {
                   <span>Account Request Submitted</span>
                 </div>
                 <p className="text-xs leading-relaxed text-neutral-600">
-                  Welcome, <strong>{fullName}</strong> ({usn.toUpperCase()}). Your{' '}
+                  Welcome, <strong>{fullName}</strong> (@{username.trim()}). Your{' '}
                   <strong>{section}</strong> registration is ready for coordinator approval.
                 </p>
                 <button
@@ -132,15 +132,17 @@ export default function RegisterPage() {
                   </div>
 
                   <div className="ipdc-field">
-                    <label htmlFor="reg-usn" className="ipdc-label">
-                      Student USN
+                    <label htmlFor="reg-username" className="ipdc-label">
+                      Username
                     </label>
                     <input
-                      id="reg-usn"
+                      id="reg-username"
                       type="text"
-                      value={usn}
-                      onChange={(e) => setUsn(e.target.value)}
-                      placeholder="e.g., 4AI23CS002"
+                      autoComplete="username"
+                      spellCheck={false}
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder="e.g., ananya_s"
                       className="ipdc-input"
                     />
                   </div>
@@ -148,14 +150,14 @@ export default function RegisterPage() {
 
                 <div className="ipdc-field">
                   <label htmlFor="reg-email" className="ipdc-label">
-                    Institutional Email
+                    Email Address (Gmail / Institutional)
                   </label>
                   <input
                     id="reg-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@aiet.org.in"
+                    placeholder="name@gmail.com"
                     className="ipdc-input"
                   />
                 </div>
