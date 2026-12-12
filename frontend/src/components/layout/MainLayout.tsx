@@ -20,7 +20,7 @@ export default function MainLayout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
+    <div className="flex h-screen overflow-hidden bg-[#fafafa] text-neutral-950">
       <SidebarNav
         role={user.role}
         isOpen={isSidebarOpen}
@@ -33,7 +33,7 @@ export default function MainLayout() {
           onToggleSidebar={() => setIsSidebarOpen((previous) => !previous)}
         />
 
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+        <main className="flex-1 overflow-y-auto bg-[#fafafa] p-4 lg:p-6">
           <Outlet />
         </main>
       </div>

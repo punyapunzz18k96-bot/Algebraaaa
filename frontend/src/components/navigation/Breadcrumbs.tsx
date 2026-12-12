@@ -9,6 +9,8 @@ const ROUTE_TITLES: Record<string, string> = {
   meetings: 'Meetings',
   documents: 'Documents',
   analytics: 'Analytics & Reports',
+  announcements: 'Announcements',
+  notifications: 'Notifications',
   profile: 'My Profile & Skills',
   'access-denied': 'Access Denied',
 };
@@ -18,9 +20,9 @@ export default function Breadcrumbs() {
   const segments = pathname.split('/').filter(Boolean);
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 mb-4">
-      <Link to="/" className="inline-flex items-center gap-1 hover:text-indigo-600 font-medium">
-        <Home className="w-3.5 h-3.5" />
+    <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-neutral-500">
+      <Link to="/" className="inline-flex items-center gap-1 font-medium transition hover:text-[#0a0a0a]">
+        <Home className="h-3.5 w-3.5" />
         <span>Dashboard</span>
       </Link>
 
@@ -31,11 +33,11 @@ export default function Breadcrumbs() {
 
         return (
           <span key={path} className="inline-flex items-center gap-1.5">
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronRight className="h-3.5 w-3.5 text-neutral-400" />
             {isLast ? (
-              <span className="font-semibold text-slate-800 capitalize">{label}</span>
+              <span className="font-semibold capitalize text-[#0a0a0a]">{label}</span>
             ) : (
-              <Link to={path} className="hover:text-indigo-600 capitalize">
+              <Link to={path} className="capitalize transition hover:text-[#0a0a0a]">
                 {label}
               </Link>
             )}
