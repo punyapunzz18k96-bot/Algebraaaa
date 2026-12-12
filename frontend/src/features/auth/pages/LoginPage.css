@@ -65,9 +65,9 @@
 .ipdc-sunrise-sky {
   position: absolute;
   left: -8%;
-  bottom: calc(clamp(190px, 26vh, 250px) - 24px);
-  width: clamp(720px, 68vw, 1080px);
-  height: clamp(360px, 52vh, 520px);
+  bottom: calc(clamp(160px, 22vh, 212px) - 20px);
+  width: clamp(600px, 56vw, 900px);
+  height: clamp(300px, 44vh, 440px);
   background:
     radial-gradient(
       ellipse 72% 62% at 38% 92%,
@@ -88,9 +88,9 @@
 .ipdc-sunrise-horizon-haze {
   position: absolute;
   left: -40px;
-  bottom: calc(clamp(190px, 26vh, 250px) - 26px);
-  width: clamp(640px, 62vw, 980px);
-  height: 150px;
+  bottom: calc(clamp(160px, 22vh, 212px) - 22px);
+  width: clamp(540px, 52vw, 820px);
+  height: 126px;
   background: radial-gradient(
     ellipse 58% 68% at 42% 86%,
     rgba(255, 244, 194, 0.85) 0%,
@@ -103,10 +103,10 @@
 
 .ipdc-sunrise-sun {
   position: absolute;
-  left: calc(-12px + clamp(620px, 60vw, 940px) * 0.391);
-  bottom: calc(clamp(190px, 26vh, 250px) - 52px);
-  width: clamp(118px, 10vw, 148px);
-  height: clamp(118px, 10vw, 148px);
+  left: calc(-12px + clamp(520px, 50vw, 790px) * 0.391);
+  bottom: calc(clamp(160px, 22vh, 212px) - 44px);
+  width: clamp(96px, 8.2vw, 122px);
+  height: clamp(96px, 8.2vw, 122px);
   border-radius: 9999px;
   transform: translateX(-50%);
   background: radial-gradient(
@@ -127,8 +127,8 @@
   position: absolute;
   left: -12px;
   bottom: -6px;
-  width: clamp(620px, 60vw, 940px);
-  height: clamp(190px, 26vh, 250px);
+  width: clamp(520px, 50vw, 790px);
+  height: clamp(160px, 22vh, 212px);
   object-fit: fill;
   display: none;
   pointer-events: none;
@@ -142,8 +142,8 @@
   position: absolute;
   left: -12px;
   bottom: -6px;
-  width: clamp(620px, 60vw, 940px);
-  height: clamp(105px, 14.3vh, 138px);
+  width: clamp(520px, 50vw, 790px);
+  height: clamp(88px, 12.1vh, 117px);
   object-fit: fill;
   display: none;
   pointer-events: none;
@@ -155,16 +155,16 @@
 
 .ipdc-bg-orca-wrap {
   position: absolute;
-  left: -68px;
-  bottom: clamp(115px, 14vh, 165px);
-  width: 535px;
+  left: calc(-12px + clamp(520px, 50vw, 790px) * 0.391);
+  bottom: clamp(92px, 12vh, 136px);
+  width: 440px;
   aspect-ratio: 659 / 534;
   display: none;
   align-items: center;
   justify-content: center;
   pointer-events: none;
   z-index: 2;
-  transform: none;
+  transform: translateX(-50%);
   transform-origin: center center;
   will-change: transform;
 }
@@ -180,9 +180,9 @@
 
 @media (min-width: 1280px) {
   .ipdc-bg-orca-wrap {
-    left: max(-95px, calc(50vw - 860px));
-    bottom: clamp(120px, 15vh, 175px);
-    width: clamp(600px, 46vw, 680px);
+    left: calc(-12px + clamp(520px, 50vw, 790px) * 0.391);
+    bottom: clamp(98px, 12.5vh, 144px);
+    width: clamp(480px, 36vw, 550px);
   }
 }
 
@@ -452,30 +452,30 @@
 .ipdc-signin-card {
   position: relative;
   width: 100%;
-  max-width: 440px;
-  margin-top: 36px;
+  max-width: 385px;
+  margin-top: 28px;
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.96) 50%, rgba(255, 255, 255, 0.99) 100%);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(229, 231, 235, 0.95);
-  border-radius: 28px;
-  padding: 58px 32px 30px;
+  border-radius: 24px;
+  padding: 48px 26px 24px;
   box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.16);
 }
 
 @media (min-width: 640px) {
   .ipdc-signin-card {
-    padding: 62px 36px 32px;
+    padding: 50px 30px 26px;
   }
 }
 
 .ipdc-card-emblem {
   position: absolute;
-  top: -44px;
+  top: -37px;
   left: 50%;
   transform: translateX(-50%);
-  width: 88px;
-  height: 88px;
-  padding: 8px;
+  width: 74px;
+  height: 74px;
+  padding: 7px;
   border-radius: 9999px;
   background-color: var(--ipdc-white);
   border: 1px solid #e5e7eb;
@@ -497,33 +497,33 @@
   margin: 0;
   text-align: center;
   font-family: var(--font-display);
-  font-size: 36px;
+  font-size: 30px;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--ipdc-black);
 }
 
 .ipdc-card-subtitle {
-  margin: 6px 0 24px;
+  margin: 4px 0 18px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ipdc-muted);
 }
 
 .ipdc-signin-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 13px;
 }
 
 .ipdc-form-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .ipdc-form-label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ipdc-ink);
 }
@@ -536,19 +536,19 @@
 
 .ipdc-input-icon-left {
   position: absolute;
-  left: 14px;
+  left: 13px;
   color: var(--ipdc-ink);
   pointer-events: none;
 }
 
 .ipdc-form-input {
   width: 100%;
-  padding: 12px 14px 12px 42px;
-  font-size: 14px;
+  padding: 10px 12px 10px 38px;
+  font-size: 13.5px;
   color: var(--ipdc-black);
   background-color: var(--ipdc-white);
   border: 1px solid var(--ipdc-border-strong);
-  border-radius: 12px;
+  border-radius: 10px;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -634,13 +634,13 @@
 
 .ipdc-btn-primary {
   width: 100%;
-  margin-top: 4px;
-  padding: 13px 20px;
+  margin-top: 2px;
+  padding: 11px 18px;
   border: none;
   border-radius: 9999px;
   background-color: var(--ipdc-black);
   color: var(--ipdc-white);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -663,7 +663,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 16px 0;
+  margin: 12px 0;
   font-size: 12px;
   color: var(--ipdc-muted);
 }
@@ -678,12 +678,12 @@
 
 .ipdc-btn-outline {
   width: 100%;
-  padding: 12px 20px;
+  padding: 10.5px 18px;
   border: 1.5px solid var(--ipdc-ink);
   border-radius: 9999px;
   background-color: var(--ipdc-white);
   color: var(--ipdc-black);
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -700,9 +700,9 @@
 }
 
 .ipdc-card-bottom {
-  margin-top: 20px;
+  margin-top: 14px;
   text-align: center;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ipdc-muted);
 }
 
