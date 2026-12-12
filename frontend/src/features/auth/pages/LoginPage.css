@@ -34,8 +34,7 @@
   width: 680px;
   height: 680px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(243, 244, 246, 0.55) 55%, rgba(255, 255, 255, 0) 75%);
-  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.03);
+  background: radial-gradient(circle, rgba(255, 248, 235, 0.72) 0%, rgba(254, 243, 199, 0.28) 45%, rgba(255, 255, 255, 0) 72%);
   pointer-events: none;
   z-index: 0;
   display: none;
@@ -47,19 +46,133 @@
   }
 }
 
-.ipdc-bg-orca-wrap {
+.ipdc-bg-orca-stage {
   position: absolute;
-  left: -140px;
-  bottom: 0;
-  height: 72vh;
-  width: auto;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Warm realistic sunrise behind the ocean & leaping orca */
+.ipdc-bg-sunrise {
+  position: absolute;
+  inset: 0;
   display: none;
-  align-items: flex-end;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ipdc-sunrise-sky {
+  position: absolute;
+  left: -8%;
+  bottom: calc(clamp(190px, 26vh, 250px) - 24px);
+  width: clamp(720px, 68vw, 1080px);
+  height: clamp(360px, 52vh, 520px);
+  background:
+    radial-gradient(
+      ellipse 72% 62% at 38% 92%,
+      rgba(255, 162, 66, 0.44) 0%,
+      rgba(253, 186, 116, 0.32) 32%,
+      rgba(254, 215, 170, 0.18) 58%,
+      rgba(255, 255, 255, 0) 82%
+    ),
+    radial-gradient(
+      ellipse 80% 70% at 32% 35%,
+      rgba(186, 224, 253, 0.24) 0%,
+      rgba(224, 242, 254, 0.12) 48%,
+      rgba(255, 255, 255, 0) 78%
+    );
+  filter: blur(8px);
+}
+
+.ipdc-sunrise-horizon-haze {
+  position: absolute;
+  left: -40px;
+  bottom: calc(clamp(190px, 26vh, 250px) - 26px);
+  width: clamp(640px, 62vw, 980px);
+  height: 150px;
+  background: radial-gradient(
+    ellipse 58% 68% at 42% 86%,
+    rgba(255, 244, 194, 0.85) 0%,
+    rgba(255, 183, 77, 0.56) 28%,
+    rgba(251, 146, 60, 0.28) 56%,
+    rgba(255, 255, 255, 0) 84%
+  );
+  filter: blur(12px);
+}
+
+.ipdc-sunrise-sun {
+  position: absolute;
+  left: calc(-12px + clamp(620px, 60vw, 940px) * 0.391);
+  bottom: calc(clamp(190px, 26vh, 250px) - 52px);
+  width: clamp(118px, 10vw, 148px);
+  height: clamp(118px, 10vw, 148px);
+  border-radius: 9999px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    circle at 50% 52%,
+    #fffef6 0%,
+    #fef08a 38%,
+    #fbbf24 68%,
+    rgba(249, 115, 22, 0.88) 90%,
+    rgba(249, 115, 22, 0) 100%
+  );
+  box-shadow:
+    0 0 38px 14px rgba(254, 240, 138, 0.72),
+    0 0 95px 36px rgba(251, 146, 60, 0.42),
+    0 0 175px 68px rgba(253, 186, 116, 0.24);
+}
+
+.ipdc-bg-ocean-back {
+  position: absolute;
+  left: -12px;
+  bottom: -6px;
+  width: clamp(620px, 60vw, 940px);
+  height: clamp(190px, 26vh, 250px);
+  object-fit: fill;
+  display: none;
   pointer-events: none;
   z-index: 1;
+  transform-origin: left bottom;
+  will-change: transform;
+  filter: contrast(1.06);
+}
+
+.ipdc-bg-ocean-front {
+  position: absolute;
+  left: -12px;
+  bottom: -6px;
+  width: clamp(620px, 60vw, 940px);
+  height: clamp(105px, 14.3vh, 138px);
+  object-fit: fill;
+  display: none;
+  pointer-events: none;
+  z-index: 3;
+  transform-origin: left bottom;
+  will-change: transform;
+  filter: contrast(1.08);
+}
+
+.ipdc-bg-orca-wrap {
+  position: absolute;
+  left: -68px;
+  bottom: clamp(115px, 14vh, 165px);
+  width: 535px;
+  aspect-ratio: 659 / 534;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  transform: none;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 @media (min-width: 1024px) {
+  .ipdc-bg-sunrise,
+  .ipdc-bg-ocean-back,
+  .ipdc-bg-ocean-front,
   .ipdc-bg-orca-wrap {
     display: flex;
   }
@@ -67,22 +180,34 @@
 
 @media (min-width: 1280px) {
   .ipdc-bg-orca-wrap {
-    left: -160px;
-    height: 78vh;
+    left: max(-95px, calc(50vw - 860px));
+    bottom: clamp(120px, 15vh, 175px);
+    width: clamp(600px, 46vw, 680px);
   }
 }
 
 .ipdc-bg-orca-img {
+  width: 100%;
   height: 100%;
-  width: auto;
-  max-width: none;
   display: block;
   object-fit: contain;
-  object-position: left bottom;
-  mix-blend-mode: multiply;
-  filter: contrast(1.12) brightness(1.03);
-  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 76%, rgba(0, 0, 0, 0) 99%);
-  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 76%, rgba(0, 0, 0, 0) 99%);
+  filter: drop-shadow(0 18px 28px rgba(7, 36, 56, 0.24)) contrast(1.06);
+}
+
+.ipdc-bg-water-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-bg-water-canvas {
+    display: block;
+  }
 }
 
 .ipdc-bg-top-wave {
@@ -103,7 +228,26 @@
   width: 100%;
   height: 180px;
   pointer-events: none;
-  z-index: 2;
+  z-index: 5;
+}
+
+@media (min-width: 1024px) {
+  .ipdc-bg-bottom-wave {
+    mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.08) 32%,
+      rgba(0, 0, 0, 0.85) 54%,
+      rgba(0, 0, 0, 1) 66%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.08) 32%,
+      rgba(0, 0, 0, 0.85) 54%,
+      rgba(0, 0, 0, 1) 66%
+    );
+  }
 }
 
 /* Top Header */
