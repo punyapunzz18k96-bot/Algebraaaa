@@ -469,6 +469,7 @@
 }
 
 .ipdc-card-emblem {
+  --stage-size: 58px;
   position: absolute;
   top: -37px;
   left: 50%;
@@ -484,13 +485,173 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
-.ipdc-card-emblem-img {
-  width: 100%;
-  height: 100%;
+.ipdc-card-emblem:hover {
+  border-color: rgba(249, 115, 22, 0.55);
+  box-shadow: 0 10px 26px rgba(249, 115, 22, 0.25);
+}
+
+.ipdc-emblem-stage {
+  position: relative;
+  width: var(--stage-size);
+  height: var(--stage-size);
+  background-color: var(--ipdc-white);
+  perspective: 96px;
+  perspective-origin: 50% 49%;
+}
+
+/* Solid 3D rectangular prism per character slice (depth == height for square cross-section) */
+.ipdc-prism {
+  --prism-top: 0.35;
+  --prism-height: 0.276;
+  --prism-half: calc(var(--stage-size) * 0.138);
+  --prism-depth: calc(var(--stage-size) * 0.276);
+  --char-left: 0;
+  position: absolute;
+  top: calc(var(--stage-size) * var(--prism-top));
+  height: var(--prism-depth);
+  transform-style: preserve-3d;
+  pointer-events: none;
+  transform-origin: center center;
+  transform: translateZ(calc(var(--prism-half) * -1)) rotateX(0deg);
+  transition: transform 0.26s ease-out 0s;
+}
+
+.ipdc-prism-1 {
+  --char-left: 0.17;
+  left: 17%;
+  width: 11.42%;
+}
+
+.ipdc-prism-2 {
+  --char-left: 0.2842;
+  left: 28.42%;
+  width: 17.14%;
+}
+
+.ipdc-prism-3 {
+  --char-left: 0.4556;
+  left: 45.56%;
+  width: 18.01%;
+}
+
+.ipdc-prism-4 {
+  --char-left: 0.6357;
+  left: 63.57%;
+  width: 19.43%;
+}
+
+.ipdc-prism-tag {
+  --prism-top: 0.632;
+  --prism-half: calc(var(--stage-size) * 0.036);
+  --prism-depth: calc(var(--stage-size) * 0.072);
+  --char-left: 0.16;
+  left: 16%;
+  width: 68%;
+  height: var(--prism-depth);
+}
+
+.ipdc-prism-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--ipdc-white);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ipdc-prism-face-front {
+  transform: rotateX(0deg) translateZ(var(--prism-half));
+}
+
+.ipdc-prism-face-bottom {
+  background-color: #fff7ed;
+  box-shadow: inset 0 0 0 0.5px rgba(249, 115, 22, 0.28);
+  transform: rotateX(-90deg) translateZ(var(--prism-half));
+}
+
+.ipdc-prism-face-back {
+  transform: rotateX(-180deg) translateZ(var(--prism-half));
+}
+
+.ipdc-prism-face-top {
+  background-color: #ffedd5;
+  box-shadow: inset 0 0 0 0.5px rgba(234, 88, 12, 0.28);
+  transform: rotateX(-270deg) translateZ(var(--prism-half));
+}
+
+.ipdc-prism-img {
+  position: absolute;
+  width: var(--stage-size);
+  height: var(--stage-size);
+  max-width: none;
+  left: calc(var(--stage-size) * var(--char-left) * -1);
+  top: calc(var(--stage-size) * -0.35);
+  display: block;
   object-fit: contain;
+}
+
+.ipdc-prism-img-front {
+  filter: contrast(1.06) brightness(1.015);
+}
+
+.ipdc-prism-img-tag {
+  top: calc(var(--stage-size) * -0.632);
+}
+
+.ipdc-prism-face-bottom .ipdc-prism-img,
+.ipdc-prism-face-top .ipdc-prism-img {
+  opacity: 0.92;
   mix-blend-mode: multiply;
+}
+
+/* Enclosed left & right 3D end caps for solid block appearance */
+.ipdc-prism-cap {
+  position: absolute;
+  top: 0;
+  width: var(--prism-depth);
+  height: 100%;
+  background: linear-gradient(180deg, #fed7aa 0%, #f3f4f6 100%);
+  border: 0.5px solid rgba(234, 88, 12, 0.25);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ipdc-prism-cap-left {
+  left: calc(var(--prism-half) * -1);
+  transform: rotateY(-90deg);
+}
+
+.ipdc-prism-cap-right {
+  right: calc(var(--prism-half) * -1);
+  transform: rotateY(90deg);
+}
+
+.ipdc-card-emblem:hover .ipdc-prism {
+  transform: translateZ(calc(var(--prism-half) * -1)) rotateX(180deg);
+}
+
+.ipdc-card-emblem:hover .ipdc-prism-1 {
+  transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.64, 1) 0s;
+}
+
+.ipdc-card-emblem:hover .ipdc-prism-2 {
+  transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.64, 1) 0.16s;
+}
+
+.ipdc-card-emblem:hover .ipdc-prism-3 {
+  transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.64, 1) 0.32s;
+}
+
+.ipdc-card-emblem:hover .ipdc-prism-4 {
+  transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.64, 1) 0.48s;
+}
+
+.ipdc-card-emblem:hover .ipdc-prism-tag {
+  transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.64, 1) 0.64s;
 }
 
 .ipdc-card-title {
@@ -605,18 +766,80 @@
   cursor: pointer;
 }
 
+.ipdc-wave-link {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  cursor: pointer;
+  perspective: 140px;
+}
+
 .ipdc-forgot-link {
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 2px 0;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ipdc-ink);
-  cursor: pointer;
 }
 
-.ipdc-forgot-link:hover {
-  text-decoration: underline;
+.ipdc-wave-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #ea580c 0%, #f97316 55%, #fb923c 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.2s ease-out;
+}
+
+.ipdc-wave-char {
+  display: inline-block;
+  transform-origin: center bottom;
+  transform: translateY(0) rotateX(0deg) scale(1);
+  color: inherit;
+  transition:
+    color 0.2s ease-out,
+    transform 0.2s ease-out,
+    text-shadow 0.2s ease-out;
+}
+
+.ipdc-wave-link:hover .ipdc-wave-char,
+.ipdc-wave-link:focus-visible .ipdc-wave-char {
+  animation: ipdc-forgot-wave 0.56s cubic-bezier(0.36, 0.07, 0.19, 0.97)
+    calc(var(--char-i) * 34ms) forwards;
+}
+
+.ipdc-wave-link:hover::after,
+.ipdc-wave-link:focus-visible::after {
+  transform: scaleX(1);
+  transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ipdc-forgot-wave {
+  0% {
+    transform: translateY(0) rotateX(0deg) scale(1);
+    text-shadow: none;
+  }
+  38% {
+    transform: translateY(-6px) rotateX(26deg) scale(1.1);
+    color: #fb923c;
+    text-shadow: 0 4px 10px rgba(249, 115, 22, 0.35);
+  }
+  70% {
+    transform: translateY(2px) rotateX(-8deg) scale(0.98);
+    color: #f97316;
+    text-shadow: 0 2px 6px rgba(249, 115, 22, 0.2);
+  }
+  100% {
+    transform: translateY(-1px) rotateX(0deg) scale(1);
+    color: #f97316;
+    text-shadow: 0 1px 4px rgba(249, 115, 22, 0.16);
+  }
 }
 
 .ipdc-alert-banner {
@@ -639,6 +862,16 @@
   border: none;
   border-radius: 9999px;
   background-color: var(--ipdc-black);
+  background-image: radial-gradient(
+    ellipse 50% 100% at 50% 100%,
+    #fb923c 0%,
+    #f97316 58%,
+    #ea580c 98.5%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-position: 50% 100%;
+  background-size: 0% 0%;
   color: var(--ipdc-white);
   font-size: 14px;
   font-weight: 600;
@@ -647,11 +880,37 @@
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(10, 10, 10, 0.14);
+  transition:
+    background-size 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.15s ease-out,
+    box-shadow 0.16s ease-out;
+}
+
+.ipdc-btn-primary > svg {
+  transition: transform 0.15s ease-out;
 }
 
 .ipdc-btn-primary:hover:not(:disabled) {
-  background-color: #262626;
+  background-size: 260% 280%;
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 26px -6px rgba(249, 115, 22, 0.55),
+    0 4px 10px rgba(234, 88, 12, 0.28);
+  transition:
+    background-size 0.65s cubic-bezier(0.42, 0, 0.58, 1),
+    transform 0.5s cubic-bezier(0.42, 0, 0.58, 1),
+    box-shadow 0.6s cubic-bezier(0.42, 0, 0.58, 1);
+}
+
+.ipdc-btn-primary:hover:not(:disabled) > svg:last-of-type {
+  transform: translateX(4px);
+  transition: transform 0.5s cubic-bezier(0.42, 0, 0.58, 1);
+}
+
+.ipdc-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.36);
 }
 
 .ipdc-btn-primary:disabled {
@@ -682,6 +941,16 @@
   border: 1.5px solid var(--ipdc-ink);
   border-radius: 9999px;
   background-color: var(--ipdc-white);
+  background-image: radial-gradient(
+    ellipse 50% 100% at 50% 100%,
+    #fb923c 0%,
+    #f97316 58%,
+    #ea580c 98.5%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-position: 50% 100%;
+  background-size: 0% 0%;
   color: var(--ipdc-black);
   font-size: 13.5px;
   font-weight: 600;
@@ -691,12 +960,43 @@
   gap: 8px;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  box-shadow: 0 1px 3px rgba(10, 10, 10, 0.06);
+  transition:
+    background-size 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.15s ease-out,
+    box-shadow 0.16s ease-out,
+    border-color 0.16s ease-out,
+    color 0.15s ease-out;
+}
+
+.ipdc-btn-outline > svg {
+  transition: transform 0.15s ease-out;
 }
 
 .ipdc-btn-outline:hover {
-  background-color: var(--ipdc-black);
+  background-size: 260% 280%;
+  border-color: #f97316;
   color: var(--ipdc-white);
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 26px -6px rgba(249, 115, 22, 0.48),
+    0 4px 10px rgba(234, 88, 12, 0.24);
+  transition:
+    background-size 0.65s cubic-bezier(0.42, 0, 0.58, 1),
+    transform 0.5s cubic-bezier(0.42, 0, 0.58, 1),
+    box-shadow 0.6s cubic-bezier(0.42, 0, 0.58, 1),
+    border-color 0.55s ease-in-out,
+    color 0.5s ease-in-out;
+}
+
+.ipdc-btn-outline:hover > svg:last-of-type {
+  transform: translateX(4px);
+  transition: transform 0.5s cubic-bezier(0.42, 0, 0.58, 1);
+}
+
+.ipdc-btn-outline:active {
+  transform: translateY(0) scale(0.985);
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.32);
 }
 
 .ipdc-card-bottom {
@@ -710,8 +1010,5 @@
   font-weight: 700;
   color: var(--ipdc-black);
   text-decoration: none;
-}
-
-.ipdc-signup-link:hover {
-  text-decoration: underline;
+  padding: 1px 0;
 }

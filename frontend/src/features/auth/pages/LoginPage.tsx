@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -15,9 +15,28 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../../../services/authService';
+import IpdcCardEmblem from '../components/IpdcCardEmblem';
 import OrcaBreachStage from '../components/OrcaBreachStage';
 import ipdcLogo from '../../../assets/ipdc-logo.jpg';
 import './LoginPage.css';
+
+/** Renders text split into indexed character spans for staggered wave hover effects. */
+function WaveText({ text }: { text: string }) {
+  return (
+    <>
+      {Array.from(text).map((char, index) => (
+        <span
+          key={`${index}-${char}`}
+          className="ipdc-wave-char"
+          style={{ '--char-i': index } as CSSProperties}
+          aria-hidden="true"
+        >
+          {char === ' ' ? '\u00A0' : char}
+        </span>
+      ))}
+    </>
+  );
+}
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -216,13 +235,7 @@ export default function LoginPage() {
           {/* Right Sign-In Card */}
           <section className="ipdc-card-col">
             <div className="ipdc-signin-card">
-              <div className="ipdc-card-emblem">
-                <img
-                  src={ipdcLogo}
-                  alt="IPDC Logo"
-                  className="ipdc-card-emblem-img"
-                />
-              </div>
+              <IpdcCardEmblem />
 
               <h2 className="ipdc-card-title">Sign In</h2>
               <p className="ipdc-card-subtitle">Enter your details to access your account</p>
@@ -314,9 +327,10 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setForgotNotice((prev) => !prev)}
-                    className="ipdc-forgot-link"
+                    className="ipdc-forgot-link ipdc-wave-link"
+                    aria-label="Forgot Password?"
                   >
-                    Forgot Password?
+                    <WaveText text="Forgot Password?" />
                   </button>
                 </div>
 
@@ -351,8 +365,12 @@ export default function LoginPage() {
 
               <p className="ipdc-card-bottom">
                 Don&apos;t have an account?{' '}
-                <Link to="/register" className="ipdc-signup-link">
-                  Sign Up
+                <Link
+                  to="/register"
+                  className="ipdc-signup-link ipdc-wave-link"
+                  aria-label="Sign Up"
+                >
+                  <WaveText text="Sign Up" />
                 </Link>
               </p>
             </div>

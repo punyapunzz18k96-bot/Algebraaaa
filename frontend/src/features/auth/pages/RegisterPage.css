@@ -20,6 +20,7 @@
 }
 
 .ipdc-register-card-mod .ipdc-card-emblem {
+  --stage-size: 52px;
   top: -33px;
   width: 66px;
   height: 66px;

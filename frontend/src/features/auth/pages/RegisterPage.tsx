@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { authService } from '../../../services/authService';
+import IpdcCardEmblem from '../components/IpdcCardEmblem';
 import OrcaBreachStage from '../components/OrcaBreachStage';
 import ipdcLogo from '../../../assets/ipdc-logo.jpg';
 import './LoginPage.css';
@@ -206,13 +207,7 @@ export default function RegisterPage() {
           {/* Right Create Account Card */}
           <section className="ipdc-card-col">
             <div className="ipdc-signin-card ipdc-register-card-mod">
-              <div className="ipdc-card-emblem">
-                <img
-                  src={ipdcLogo}
-                  alt="IPDC Logo"
-                  className="ipdc-card-emblem-img"
-                />
-              </div>
+              <IpdcCardEmblem />
 
               <h2 className="ipdc-card-title">Create Account</h2>
               <p className="ipdc-card-subtitle">Enter your details to join the IPDC club</p>
