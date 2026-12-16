@@ -170,16 +170,8 @@ export const authService = {
     let role: UserRole;
 
     if (idLower.includes('coord')) {
-      if (!idLower.endsWith('@aiet.org.in')) {
-        this.recordFailedAttempt();
-        throw new Error('Coordinator login requires an official @aiet.org.in email.');
-      }
       role = 'COORDINATOR';
     } else if (idLower.includes('admin') || idLower.includes('ceo')) {
-      if (!idLower.endsWith('@aiet.org.in')) {
-        this.recordFailedAttempt();
-        throw new Error('Admin login requires an official @aiet.org.in email.');
-      }
       role = 'ADMIN';
     } else if (idLower.includes('pm') || idLower.includes('manager')) {
       role = 'PROJECT_MANAGER';

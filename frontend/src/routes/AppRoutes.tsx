@@ -13,6 +13,7 @@ import NotificationsPage from '../features/notifications/NotificationsPage';
 import DashboardPage from '../features/dashboard/pages/DashboardPage';
 import MemberDirectoryPage from '../features/members/pages/MemberDirectoryPage';
 import MemberProfilePage from '../features/members/pages/MemberProfilePage';
+import { TasksPage } from '../modules/tasks';
 
 const Placeholder = ({ title, owner }: { title: string; owner: string }) => (
   <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
@@ -40,10 +41,7 @@ export default function AppRoutes() {
             element={<Placeholder title="Project Management" owner="Member 1" />}
           />
           <Route path="/teams" element={<MemberDirectoryPage />} />
-          <Route
-            path="/tasks"
-            element={<Placeholder title="Tasks & Progress Tracking" owner="Member 3" />}
-          />
+          <Route path="/tasks" element={<TasksPage />} />
           <Route path="/attendance" element={<AttendancePage />} />
           <Route path="/meetings" element={<MeetingsPage />} />
           <Route path="/documents" element={<DocumentsPage />} />

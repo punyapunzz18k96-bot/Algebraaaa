@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../../../services/authService';
+import OrcaBreachStage from '../components/OrcaBreachStage';
 import ipdcLogo from '../../../assets/ipdc-logo.jpg';
-import orcaHero from '../../../assets/orca-hero.jpg';
 import './LoginPage.css';
 
 export default function LoginPage() {
@@ -45,12 +45,12 @@ export default function LoginPage() {
   const validateForm = (): boolean => {
     const trimmed = identifier.trim();
     if (!trimmed) {
-      setValidationError('Please enter your Student USN or @aiet.org.in email.');
+      setValidationError('Please enter your username or email address.');
       return false;
     }
 
-    if (trimmed.includes('@') && !/^[^\s@]+@aiet\.org\.in$/i.test(trimmed)) {
-      setValidationError('Only official @aiet.org.in institutional email addresses are permitted.');
+    if (trimmed.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setValidationError('Please enter a valid email address (e.g., name@gmail.com).');
       return false;
     }
 
@@ -128,10 +128,8 @@ export default function LoginPage() {
       {/* Soft studio halo behind hero */}
       <div className="ipdc-bg-halo" aria-hidden="true" />
 
-      {/* Left leaping orca splash artwork */}
-      <div className="ipdc-bg-orca-wrap" aria-hidden="true">
-        <img src={orcaHero} alt="" className="ipdc-bg-orca-img" />
-      </div>
+      {/* Left leaping orca suspended in air with falling water */}
+      <OrcaBreachStage />
 
       {/* Bottom sweeping waves */}
       <svg
@@ -253,7 +251,7 @@ export default function LoginPage() {
 
                 <div className="ipdc-form-group">
                   <label htmlFor="login-identifier" className="ipdc-form-label">
-                    Student USN or Email
+                    Username or Email
                   </label>
                   <div className="ipdc-input-box">
                     <Mail className="ipdc-input-icon-left h-4 w-4" />
@@ -267,7 +265,7 @@ export default function LoginPage() {
                         setIdentifier(e.target.value);
                         if (validationError) setValidationError(null);
                       }}
-                      placeholder="e.g. 4AL25CS002 or name@aiet.org.in"
+                      placeholder="e.g. ananya_s or name@gmail.com"
                       className="ipdc-form-input"
                     />
                   </div>
