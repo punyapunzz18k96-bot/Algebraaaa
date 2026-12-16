@@ -1,7 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { UserRole } from '../../types';
-import { authService } from '../../services/authService';
+import { useSession } from '../../features/auth/hooks/useSession';
 
 interface RoleGuardProps {
   allowedRoles: UserRole[];
@@ -10,7 +10,7 @@ interface RoleGuardProps {
 }
 
 export default function RoleGuard({ allowedRoles, children, hideOnly = false }: RoleGuardProps) {
-  const session = authService.getSession();
+  const session = useSession();
   const user = session?.user;
 
   if (!session || !user) {

@@ -12,7 +12,7 @@ interface TaskFiltersProps {
 }
 
 const selectClass =
-  'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100';
+  'rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-[#0a0a0a] outline-none focus:border-[#0a0a0a] focus:ring-2 focus:ring-[#0a0a0a]/15';
 
 export default function TaskFiltersBar({
   filters,
@@ -26,16 +26,16 @@ export default function TaskFiltersBar({
     onChange({ ...filters, [key]: value });
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <label className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
           <input
             type="search"
             value={filters.search}
             onChange={(event) => update('search', event.target.value)}
             placeholder="Search tasks, members or projects..."
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            className="w-full rounded-lg border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-[#0a0a0a] outline-none focus:border-[#0a0a0a] focus:ring-2 focus:ring-[#0a0a0a]/15"
           />
         </label>
 
@@ -109,7 +109,7 @@ export default function TaskFiltersBar({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 text-xs text-neutral-500">
         <span className="inline-flex items-center gap-1.5">
           <SlidersHorizontal className="h-3.5 w-3.5" />
           {resultCount} {resultCount === 1 ? 'task' : 'tasks'} shown
@@ -117,7 +117,7 @@ export default function TaskFiltersBar({
         <button
           type="button"
           onClick={onClear}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-indigo-600 transition hover:bg-indigo-50"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 font-semibold text-[#0a0a0a] transition hover:bg-neutral-100"
         >
           <X className="h-3.5 w-3.5" />
           Clear filters

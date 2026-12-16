@@ -19,7 +19,7 @@ function unwrap<T>(envelope: ApiEnvelope<T>): T {
 
 const path = (id: string) => `/tasks/${encodeURIComponent(id)}`;
 
-/** HTTP implementation. Used only when VITE_API_URL is configured. */
+/** HTTP implementation. Used only when VITE_USE_REAL_API=true. */
 export const httpTasksApi: TasksApi = {
   async list() {
     const { data } = await apiClient.get<ApiEnvelope<TaskRecord[]>>('/tasks');

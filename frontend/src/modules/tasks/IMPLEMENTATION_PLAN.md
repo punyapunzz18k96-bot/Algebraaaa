@@ -46,23 +46,23 @@ untouched.
 
 ## Completed frontend work
 
-1. Added centralized RBAC utility in `auth/roles.ts`.
-2. Added mock sessions and team/member directory in `auth/mockSession.ts`.
-3. Added session context in `auth/TaskSessionProvider.tsx`, ready to receive a
-   real authenticated user via `initialUser`.
+1. Added centralized RBAC utility in `auth/roles.ts` (covers all portal roles).
+2. Added demo team/member directory data in `auth/mockSession.ts`.
+3. Added `auth/sessionAdapter.ts`, which maps the real authenticated session into
+   the module's `SessionUser` — there is no separate mock identity anymore.
 4. Added team/member ids to task and progress records and enriched demo data.
 5. Scoped `useTasks`, `useTaskDetails`, `useProgress` and all derived members,
    projects and statistics to the active role.
 6. Guarded create/edit/delete/assign/status/progress writes in both UI and hooks.
-7. Added a mock-login switcher and scope badges for demonstration.
+7. Added scope badges driven by the signed-in role.
 8. Added role-aware task detail actions and status control.
 9. Documented backend authorization requirements in `BACKEND_AUTHORIZATION.md`.
 
 ## Files in this module
 
 - `auth/roles.ts` — centralized permissions and visibility.
-- `auth/mockSession.ts` — demo users, teams, members.
-- `auth/TaskSessionProvider.tsx` — session source.
+- `auth/mockSession.ts` — demo teams and members (data only).
+- `auth/sessionAdapter.ts` — authenticated-session → module session mapping.
 - `types.ts` — module data contract.
 - `api/mockTasks.ts` — demo repository.
 - `hooks/useTasks.ts`, `hooks/useTaskDetails.ts`, `hooks/useProgress.ts`.

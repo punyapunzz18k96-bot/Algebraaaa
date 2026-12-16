@@ -19,11 +19,12 @@ import {
   canEditTask,
   canUpdateTaskStatus,
   isClubWide,
-  isProjectManager,
+  isTeamScoped,
   visibilityScopeLabel,
+  type SessionUser,
 } from '../auth/roles';
-import { TaskSessionProvider } from '../auth/TaskSessionProvider';
-import { useTaskSession } from '../auth/taskSessionContext';
+import { toTaskSessionUser } from '../auth/sessionAdapter';
+import { useSession } from '../../../features/auth/hooks/useSession';
 import { TAB_ITEMS } from '../constants';
 import { useProgress } from '../hooks/useProgress';
 import { useTasks } from '../hooks/useTasks';
@@ -57,15 +58,15 @@ function StateCard({
   action?: { label: string; onClick: () => void };
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-      <CheckSquare className="mx-auto h-7 w-7 text-slate-300" />
-      <p className="mt-3 font-semibold text-slate-700">{title}</p>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+    <div className="rounded-xl border border-dashed border-neutral-300 bg-white p-10 text-center">
+      <CheckSquare className="mx-auto h-7 w-7 text-neutral-300" />
+      <p className="mt-3 font-semibold text-[#0a0a0a]">{title}</p>
+      <p className="mt-1 text-sm text-neutral-500">{description}</p>
       {action && (
         <button
           type="button"
           onClick={action.onClick}
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#0a0a0a] px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800"
         >
           <RefreshCw className="h-4 w-4" />
           {action.label}
@@ -87,15 +88,15 @@ function AttentionList({
   badgeClass: string;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+        <h3 className="font-display text-sm font-bold text-[#0a0a0a]">{title}</h3>
         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${badgeClass}`}>
           {tasks.length}
         </span>
       </div>
       {tasks.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-500">Nothing needs attention here.</p>
+        <p className="mt-3 text-sm text-neutral-500">Nothing needs attention here.</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {tasks.slice(0, 5).map((task) => (
@@ -103,10 +104,10 @@ function AttentionList({
               <button
                 type="button"
                 onClick={() => onOpen(task.task_id)}
-                className="w-full rounded-lg border border-slate-100 px-3 py-2 text-left transition hover:border-indigo-200 hover:bg-slate-50"
+                className="w-full cursor-pointer rounded-lg border border-neutral-100 px-3 py-2 text-left transition hover:border-[#0a0a0a] hover:bg-neutral-50"
               >
-                <p className="truncate text-sm font-medium text-slate-700">{task.title}</p>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="truncate text-sm font-medium text-[#0a0a0a]">{task.title}</p>
+                <p className="mt-0.5 text-xs text-neutral-400">
                   {task.assignee_name || task.assigned_to || 'Unassigned'} · {task.completion_percent}%
                 </p>
               </button>
@@ -119,15 +120,13 @@ function AttentionList({
 }
 
 export default function TasksPage() {
-  return (
-    <TaskSessionProvider>
-      <TasksWorkspace />
-    </TaskSessionProvider>
-  );
+  const session = useSession();
+  if (!session) return null; // MainLayout redirects unauthenticated users.
+
+  return <TasksWorkspace user={toTaskSessionUser(session.user)} />;
 }
 
-function TasksWorkspace() {
-  const { user, users, setUserId } = useTaskSession();
+function TasksWorkspace({ user }: { user: SessionUser }) {
   const {
     tasks,
     filteredTasks,
@@ -218,18 +217,11 @@ function TasksWorkspace() {
   const handleAddComment = (id: string, input: NewComment) => addComment(id, input);
   const handleAddProgress = (id: string, input: NewProgressUpdate) => addProgress(id, input);
 
-  const handleUserChange = (userId: string) => {
-    selectTask(null);
-    clearFilters();
-    setActionError(null);
-    setUserId(userId);
-  };
-
   const scopeLabel = visibilityScopeLabel(user);
   const canCreate = canCreateTask(user);
   const progressTitle = isClubWide(user)
     ? 'Overall club progress'
-    : isProjectManager(user)
+    : isTeamScoped(user)
       ? `${user.team_name ?? 'Team'} progress`
       : 'My progress';
 
@@ -247,8 +239,8 @@ function TasksWorkspace() {
     if (loading) {
       return (
         <div className="space-y-4">
-          <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
-          <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+          <div className="h-24 animate-pulse rounded-xl bg-neutral-200/70" />
+          <div className="h-64 animate-pulse rounded-xl bg-neutral-200/70" />
         </div>
       );
     }
@@ -276,7 +268,7 @@ function TasksWorkspace() {
 
     if (activeTab === 'list') {
       return (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
           <TaskTable tasks={filteredTasks} onOpen={selectTask} />
         </section>
       );
@@ -286,13 +278,13 @@ function TasksWorkspace() {
       return (
         <div className="grid gap-6 xl:grid-cols-3">
           <div className="space-y-6 xl:col-span-2">
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-slate-800">{progressTitle}</h3>
-                <span className="text-sm font-semibold text-indigo-600">{progress.completion}%</span>
+                <h3 className="font-display text-sm font-bold text-[#0a0a0a]">{progressTitle}</h3>
+                <span className="text-sm font-bold text-[#0a0a0a]">{progress.completion}%</span>
               </div>
               <ProgressBar value={progress.completion} className="mt-3" />
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-neutral-500">
                 Average completion across {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'} in
                 the {scopeLabel} scope.
               </p>
@@ -300,8 +292,8 @@ function TasksWorkspace() {
 
             <ProjectProgress items={progress.projectProgress} />
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h3 className="text-sm font-semibold text-slate-800">Recent progress updates</h3>
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+              <h3 className="font-display text-sm font-bold text-[#0a0a0a]">Recent progress updates</h3>
               <div className="mt-4">
                 <ProgressHistory updates={progress.recentUpdates} />
               </div>
@@ -313,13 +305,13 @@ function TasksWorkspace() {
               title="Overdue tasks"
               tasks={progress.overdueTasks}
               onOpen={selectTask}
-              badgeClass="bg-amber-100 text-amber-700"
+              badgeClass="border border-[#0a0a0a] bg-neutral-100 text-[#0a0a0a]"
             />
             <AttentionList
               title="Blocked tasks"
               tasks={progress.blockedTasks}
               onOpen={selectTask}
-              badgeClass="bg-rose-100 text-rose-700"
+              badgeClass="border border-[#0a0a0a] bg-[#0a0a0a] text-white"
             />
           </div>
         </div>
@@ -334,13 +326,13 @@ function TasksWorkspace() {
       <div className="space-y-6">
         <StatCards tasks={tasks} />
         <div className="grid gap-6 xl:grid-cols-3">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-2">
+          <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm xl:col-span-2">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold text-slate-800">Recently updated</h3>
+              <h3 className="font-display text-sm font-bold text-[#0a0a0a]">Recently updated</h3>
               <button
                 type="button"
                 onClick={() => setActiveTab('list')}
-                className="text-sm font-medium text-indigo-600 transition hover:text-indigo-700"
+                className="cursor-pointer text-sm font-semibold text-[#0a0a0a] transition hover:underline"
               >
                 View all
               </button>
@@ -356,13 +348,13 @@ function TasksWorkspace() {
               title="Overdue"
               tasks={progress.overdueTasks}
               onOpen={selectTask}
-              badgeClass="bg-amber-100 text-amber-700"
+              badgeClass="border border-[#0a0a0a] bg-neutral-100 text-[#0a0a0a]"
             />
             <AttentionList
               title="Blocked"
               tasks={progress.blockedTasks}
               onOpen={selectTask}
-              badgeClass="bg-rose-100 text-rose-700"
+              badgeClass="border border-[#0a0a0a] bg-[#0a0a0a] text-white"
             />
           </div>
         </div>
@@ -377,13 +369,11 @@ function TasksWorkspace() {
         demoMode={isMockMode}
         total={tasks.length}
         user={user}
-        users={users}
-        onUserChange={handleUserChange}
         canCreateTask={canCreate}
         scopeLabel={scopeLabel}
       />
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-1">
+      <div className="flex flex-wrap gap-2 border-b border-neutral-200 pb-1">
         {TAB_ITEMS.map((tab) => {
           const Icon = TAB_ICONS[tab.value];
           const active = activeTab === tab.value;
@@ -392,10 +382,10 @@ function TasksWorkspace() {
               key={tab.value}
               type="button"
               onClick={() => setActiveTab(tab.value)}
-              className={`inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-sm font-medium transition ${
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-t-lg px-4 py-2 text-sm font-semibold transition ${
                 active
-                  ? 'border-b-2 border-indigo-600 text-indigo-600'
-                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+                  ? 'border-b-2 border-[#0a0a0a] text-[#0a0a0a]'
+                  : 'text-neutral-500 hover:bg-neutral-100 hover:text-[#0a0a0a]'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -406,7 +396,7 @@ function TasksWorkspace() {
       </div>
 
       {actionError && (
-        <div className="flex items-start justify-between gap-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="flex items-start justify-between gap-3 rounded-lg border-2 border-[#0a0a0a] bg-white px-4 py-3 text-sm font-medium text-[#0a0a0a]">
           <span className="inline-flex items-start gap-2">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             {actionError}
@@ -414,7 +404,7 @@ function TasksWorkspace() {
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="font-medium text-rose-700 hover:text-rose-900"
+            className="cursor-pointer font-semibold text-[#0a0a0a] hover:underline"
           >
             Dismiss
           </button>

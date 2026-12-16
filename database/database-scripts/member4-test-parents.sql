@@ -1,5 +1,4 @@
-
--- ============================================================================
+﻿-- ============================================================================
 -- Team Algebra - Club Tracking System
 -- Member 4 - Test Parent Tables
 --
@@ -18,6 +17,25 @@
 --   6. No DROP, TRUNCATE, or ALTER operations are included.
 -- ============================================================================
 
+BEGIN;
+
+DO $$
+BEGIN
+    IF current_database() <> 'club_tracking_member4_test' THEN
+        RAISE EXCEPTION
+            'TEST STOPPED: Run this script only in club_tracking_member4_test. Current database: %',
+            current_database();
+    END IF;
+
+    IF to_regclass('public.users') IS NOT NULL
+        OR to_regclass('public.members') IS NOT NULL
+        OR to_regclass('public.projects') IS NOT NULL
+    THEN
+        RAISE EXCEPTION
+            'TEST STOPPED: One or more parent tables already exist (users/members/projects). Use a clean club_tracking_member4_test database.';
+    END IF;
+END;
+$$;
 
 -- STEP 1: Create minimal parent tables
 
@@ -52,6 +70,7 @@ SELECT * FROM members;
 
 SELECT * FROM projects;
 
+COMMIT;
 
 -- ============================================================================
 -- END OF MEMBER 4 TEST PARENT TABLE SCRIPT

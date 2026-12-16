@@ -211,14 +211,9 @@ const MemberReportCard: React.FC<{
 export const AnalyticsPage: React.FC = () => {
   const { user, hasRole } = useAuth();
 
-  const isManagement = hasRole([
-    'ADMIN',
-    'CEO',
-    'DIRECTOR',
-    'COORDINATOR',
-    'PROJECT_MANAGER',
-    'TEAM_LEADER',
-  ]);
+  const isClubWide = hasRole(['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR']);
+  const isTeamScoped = hasRole(['PROJECT_MANAGER', 'TEAM_LEADER']);
+  const isManagement = isClubWide || isTeamScoped;
 
   const canViewAnalytics = hasRole([
     'ADMIN',
@@ -262,25 +257,36 @@ export const AnalyticsPage: React.FC = () => {
     return null;
   }, [user]);
 
+  // Club-wide roles see every report; managers see only their own team.
+  const scopedMembers = useMemo(() => {
+    if (isClubWide) return MEMBER_PROGRESS_REPORTS;
+    if (isTeamScoped) {
+      const team = user?.team_name;
+      if (!team) return [];
+      return MEMBER_PROGRESS_REPORTS.filter((member) => member.team === team);
+    }
+    return [];
+  }, [isClubWide, isTeamScoped, user?.team_name]);
+
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
 
-    if (!q) return MEMBER_PROGRESS_REPORTS;
+    if (!q) return scopedMembers;
 
-    return MEMBER_PROGRESS_REPORTS.filter(
+    return scopedMembers.filter(
       (member) =>
         member.name.toLowerCase().includes(q) ||
         member.usn.toLowerCase().includes(q) ||
         member.team.toLowerCase().includes(q)
     );
-  }, [memberSearch]);
+  }, [scopedMembers, memberSearch]);
 
   const selectedMember = useMemo(
     () =>
-      MEMBER_PROGRESS_REPORTS.find(
-        (member) => member.id === selectedMemberId
-      ) || MEMBER_PROGRESS_REPORTS[0],
-    [selectedMemberId]
+      scopedMembers.find((member) => member.id === selectedMemberId) ||
+      scopedMembers[0] ||
+      null,
+    [scopedMembers, selectedMemberId]
   );
 
   if (!canViewAnalytics) {
@@ -532,7 +538,15 @@ export const AnalyticsPage: React.FC = () => {
             </div>
           </div>
 
-          <MemberReportCard member={selectedMember} />
+          {selectedMember ? (
+            <MemberReportCard member={selectedMember} />
+          ) : (
+            <div className="rounded-xl border border-neutral-200 bg-white p-6 text-center shadow-sm">
+              <p className="text-sm font-medium text-neutral-700">
+                No team progress reports are available yet.
+              </p>
+            </div>
+          )}
         </div>
       )}
 

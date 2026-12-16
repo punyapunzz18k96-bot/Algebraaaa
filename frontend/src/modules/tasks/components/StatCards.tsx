@@ -24,31 +24,31 @@ export default function StatCards({ tasks }: StatCardsProps) {
     : 0;
 
   const cards = [
-    { label: 'Total tasks', value: tasks.length, icon: ListTodo, tone: 'bg-slate-100 text-slate-600' },
-    { label: 'In progress', value: inProgress, icon: LoaderCircle, tone: 'bg-indigo-100 text-indigo-600' },
-    { label: 'Overdue', value: overdue, icon: AlertTriangle, tone: 'bg-amber-100 text-amber-600' },
-    { label: 'Blocked', value: blocked, icon: Ban, tone: 'bg-rose-100 text-rose-600' },
-    { label: 'Completed', value: completed, icon: CheckCircle2, tone: 'bg-emerald-100 text-emerald-600' },
+    { label: 'Total tasks', value: tasks.length, icon: ListTodo, tone: 'border border-neutral-200 bg-neutral-100 text-[#0a0a0a]' },
+    { label: 'In progress', value: inProgress, icon: LoaderCircle, tone: 'border border-neutral-300 bg-neutral-200 text-[#0a0a0a]' },
+    { label: 'Overdue', value: overdue, icon: AlertTriangle, tone: 'border border-[#0a0a0a] bg-neutral-100 text-[#0a0a0a]' },
+    { label: 'Blocked', value: blocked, icon: Ban, tone: 'border-2 border-[#0a0a0a] bg-white text-[#0a0a0a]' },
+    { label: 'Completed', value: completed, icon: CheckCircle2, tone: 'border border-[#0a0a0a] bg-[#0a0a0a] text-white' },
   ];
 
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
       {cards.map(({ label, value, icon: Icon, tone }) => (
-        <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div key={label} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm transition hover:border-[#0a0a0a]">
           <div className={`inline-flex rounded-lg p-2 ${tone}`}>
             <Icon className="h-4 w-4" />
           </div>
-          <p className="mt-3 text-2xl font-bold text-slate-800">{value}</p>
-          <p className="text-xs font-medium text-slate-500">{label}</p>
+          <p className="font-display mt-3 text-2xl font-bold text-[#0a0a0a]">{value}</p>
+          <p className="text-xs font-medium text-neutral-500">{label}</p>
         </div>
       ))}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="inline-flex rounded-lg bg-indigo-100 p-2 text-indigo-600">
+      <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm transition hover:border-[#0a0a0a]">
+        <div className="inline-flex rounded-lg border border-[#0a0a0a] bg-[#0a0a0a] p-2 text-white">
           <Gauge className="h-4 w-4" />
         </div>
-        <p className="mt-3 text-2xl font-bold text-slate-800">{percent}%</p>
-        <p className="text-xs font-medium text-slate-500">Avg. completion</p>
+        <p className="font-display mt-3 text-2xl font-bold text-[#0a0a0a]">{percent}%</p>
+        <p className="text-xs font-medium text-neutral-500">Avg. completion</p>
         <ProgressBar value={percent} className="mt-2" />
       </div>
     </div>

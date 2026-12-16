@@ -13,7 +13,8 @@ import { clampPercent, hoursAgo, localDate } from '../utils/taskHelpers';
 /**
  * DEMO DATA ONLY.
  * This in-memory repository is intentionally isolated from the real backend.
- * Set VITE_API_URL to switch to the HTTP implementation without changing UI code.
+ * The Tasks module uses demo data by default. Set VITE_USE_REAL_API=true to
+ * switch to the HTTP implementation without changing UI code.
  */
 
 const wait = (ms = 220) => new Promise<void>((resolve) => setTimeout(resolve, ms));

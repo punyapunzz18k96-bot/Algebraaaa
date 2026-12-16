@@ -20,16 +20,16 @@ export default function ProfileEditRequestForm({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!department.trim()) {
-      setError('Department cannot be empty.');
+    if (!department.trim() || department.trim().length > 100) {
+      setError('Department is required (maximum 100 characters).');
       return;
     }
-    if (!/^\+?[0-9\s-]{10,15}$/.test(phone.trim())) {
+    if (phone.trim().length > 20 || !/^\+?[0-9\s-]{10,15}$/.test(phone.trim())) {
       setError('Enter a valid 10-digit phone number.');
       return;
     }
-    if (!reason.trim()) {
-      setError('Please provide a brief reason for the profile update request.');
+    if (!reason.trim() || reason.trim().length > 500) {
+      setError('Please provide a brief reason (maximum 500 characters).');
       return;
     }
 
@@ -83,6 +83,7 @@ export default function ProfileEditRequestForm({
             type="text"
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
+            maxLength={100}
             className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-500"
           />
         </div>
@@ -93,6 +94,7 @@ export default function ProfileEditRequestForm({
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            maxLength={20}
             className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-500"
           />
         </div>
@@ -104,6 +106,7 @@ export default function ProfileEditRequestForm({
           rows={2}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
+          maxLength={500}
           placeholder="e.g., Updated primary contact number"
           className="w-full px-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-500"
         />

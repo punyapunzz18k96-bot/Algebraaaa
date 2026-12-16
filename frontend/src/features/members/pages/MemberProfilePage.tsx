@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import {
   Hash,
   Building2,
@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import Breadcrumbs from '../../../components/navigation/Breadcrumbs';
 import RoleGuard from '../../../components/navigation/RoleGuard';
-import { authService } from '../../../services/authService';
+import { type AuthUser } from '../../../services/authService';
+import { useSession } from '../../auth/hooks/useSession';
 import { STUB_MEMBERS, type ClubMemberRecord } from '../mockMembersData';
 import SkillManager, { type MemberSkill } from '../components/SkillManager';
 import ProfileEditRequestForm from '../components/ProfileEditRequestForm';
@@ -25,20 +26,55 @@ const INITIAL_SKILLS: MemberSkill[] = [
   { id: 'sk-3', name: 'Team Collaboration', category: 'NON_TECHNICAL', level: 'Advanced' },
 ];
 
+/** Club leadership and coordinators may inspect any member profile. */
+const CLUB_WIDE_VIEWER_ROLES: AuthUser['role'][] = [
+  'ADMIN',
+  'CEO',
+  'DIRECTOR',
+  'COORDINATOR',
+];
+
+/** Managers may inspect profiles of members on their own team only. */
+const TEAM_SCOPED_VIEWER_ROLES: AuthUser['role'][] = [
+  'PROJECT_MANAGER',
+  'TEAM_LEADER',
+];
+
+function memberFromAuth(user: AuthUser): ClubMemberRecord {
+  return {
+    user_id: user.user_id,
+    usn: user.usn,
+    full_name: user.full_name,
+    email: user.email,
+    department: 'Not on file',
+    phone: 'Not on file',
+    joining_date: '—',
+    role: user.role,
+    status: user.status,
+    team_name: user.team_name ?? 'IPDC',
+    section: user.section ?? 'Frontend',
+  };
+}
+
 export default function MemberProfilePage() {
   const { memberId } = useParams();
-  const location = useLocation();
-  const currentUser = authService.getCurrentUser();
+  const session = useSession();
+  const currentUser = session?.user ?? null;
 
-  const passedMember = (location.state as { member?: ClubMemberRecord })?.member;
-  const resolvedMember: ClubMemberRecord =
-    passedMember ||
-    STUB_MEMBERS.find((m) => m.user_id === memberId) ||
-    STUB_MEMBERS.find((m) => m.user_id === currentUser?.user_id) ||
-    STUB_MEMBERS[1];
+  const resolvedMember: ClubMemberRecord | undefined = memberId
+    ? STUB_MEMBERS.find((m) => m.user_id === memberId)
+    : STUB_MEMBERS.find((m) => m.user_id === currentUser?.user_id) ??
+      (currentUser ? memberFromAuth(currentUser) : undefined);
 
   const isOwnProfile = Boolean(
-    currentUser && (!memberId || memberId === currentUser.user_id) && resolvedMember.user_id === currentUser.user_id
+    currentUser && resolvedMember && resolvedMember.user_id === currentUser.user_id
+  );
+  const canViewOthers = Boolean(
+    currentUser &&
+      (CLUB_WIDE_VIEWER_ROLES.includes(currentUser.role) ||
+        (TEAM_SCOPED_VIEWER_ROLES.includes(currentUser.role) &&
+          currentUser.team_name &&
+          resolvedMember?.team_name === currentUser.team_name))
   );
 
   const [skills, setSkills] = useState<MemberSkill[]>(INITIAL_SKILLS);
@@ -51,6 +87,25 @@ export default function MemberProfilePage() {
   const handleUpdateSkill = (updated: MemberSkill) => {
     setSkills((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
   };
+
+  // Do not let members browse other people's profiles by guessing an id.
+  if (memberId && !isOwnProfile && !canViewOthers) {
+    return <Navigate to="/access-denied" replace />;
+  }
+
+  if (!resolvedMember) {
+    return (
+      <div className="space-y-6">
+        <Breadcrumbs />
+        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center shadow-sm">
+          <p className="font-semibold text-neutral-900">Member not found</p>
+          <p className="mt-1 text-sm text-neutral-500">
+            This profile does not exist or is no longer available.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -139,7 +194,7 @@ export default function MemberProfilePage() {
         </div>
       </div>
 
-      <RoleGuard allowedRoles={['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER']} hideOnly>
+      <RoleGuard allowedRoles={['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER']} hideOnly>
         <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-6 space-y-4">
           <div>
             <h2 className="text-base font-bold text-neutral-900">Member Attendance & Work Progress Summary</h2>

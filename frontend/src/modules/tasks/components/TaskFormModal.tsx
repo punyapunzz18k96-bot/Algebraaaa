@@ -13,7 +13,7 @@ interface TaskFormModalProps {
 }
 
 const fieldClass =
-  'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100';
+  'w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-[#0a0a0a] outline-none focus:border-[#0a0a0a] focus:ring-2 focus:ring-[#0a0a0a]/15';
 
 function toDraft(task: TaskRecord): TaskDraft {
   return {
@@ -100,6 +100,11 @@ export default function TaskFormModal({
       return;
     }
 
+    if (draft.title.length > 200 || draft.description.length > 2000) {
+      setError('Title must be 200 characters or fewer and description 2000 or fewer.');
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -117,20 +122,20 @@ export default function TaskFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[1px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="task-form-title"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white shadow-xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-2xl"
       >
         <form onSubmit={handleSubmit}>
-          <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <header className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
             <div>
-              <h3 id="task-form-title" className="text-lg font-semibold text-slate-800">
+              <h3 id="task-form-title" className="font-display text-lg font-bold text-[#0a0a0a]">
                 {task ? 'Edit task' : 'Create task'}
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-neutral-500">
                 Set the owner, priority and deadline for this task.
               </p>
             </div>
@@ -138,7 +143,7 @@ export default function TaskFormModal({
               type="button"
               onClick={onClose}
               aria-label="Close task form"
-              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              className="cursor-pointer rounded-lg p-2 text-neutral-400 transition hover:bg-neutral-100 hover:text-[#0a0a0a]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -146,29 +151,31 @@ export default function TaskFormModal({
 
           <div className="grid gap-4 p-5 sm:grid-cols-2">
             <label className="sm:col-span-2">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Title</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Title</span>
               <input
                 type="text"
                 value={draft.title}
                 onChange={(event) => update('title', event.target.value)}
+                maxLength={200}
                 className={fieldClass}
                 placeholder="e.g. Prepare workshop slides"
               />
             </label>
 
             <label className="sm:col-span-2">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Description</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Description</span>
               <textarea
                 value={draft.description}
                 onChange={(event) => update('description', event.target.value)}
                 rows={3}
+                maxLength={2000}
                 className={fieldClass}
                 placeholder="Add a short description..."
               />
             </label>
 
             <label>
-              <span className="mb-1 block text-xs font-medium text-slate-600">Project</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Project</span>
               <select
                 value={draft.project_id}
                 onChange={(event) => handleProjectChange(event.target.value)}
@@ -184,7 +191,7 @@ export default function TaskFormModal({
             </label>
 
             <label>
-              <span className="mb-1 block text-xs font-medium text-slate-600">Assign to</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Assign to</span>
               <select
                 value={draft.assigned_to}
                 onChange={(event) => handleMemberChange(event.target.value)}
@@ -198,13 +205,13 @@ export default function TaskFormModal({
                   </option>
                 ))}
               </select>
-              <span className="mt-1 block text-[11px] text-slate-400">
+              <span className="mt-1 block text-[11px] text-neutral-400">
                 Only members your role is allowed to assign are listed.
               </span>
             </label>
 
             <label>
-              <span className="mb-1 block text-xs font-medium text-slate-600">Status</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Status</span>
               <select
                 value={draft.status}
                 onChange={(event) => update('status', event.target.value as TaskDraft['status'])}
@@ -219,7 +226,7 @@ export default function TaskFormModal({
             </label>
 
             <label>
-              <span className="mb-1 block text-xs font-medium text-slate-600">Priority</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Priority</span>
               <select
                 value={draft.priority}
                 onChange={(event) => update('priority', event.target.value as TaskDraft['priority'])}
@@ -234,7 +241,7 @@ export default function TaskFormModal({
             </label>
 
             <label>
-              <span className="mb-1 block text-xs font-medium text-slate-600">Deadline</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Deadline</span>
               <input
                 type="date"
                 value={draft.due_date}
@@ -244,7 +251,7 @@ export default function TaskFormModal({
             </label>
 
             <label>
-              <span className="mb-1 block text-xs font-medium text-slate-600">Completion (%)</span>
+              <span className="mb-1 block text-xs font-semibold text-neutral-700">Completion (%)</span>
               <input
                 type="number"
                 min={0}
@@ -257,21 +264,21 @@ export default function TaskFormModal({
           </div>
 
           {error && (
-            <p className="mx-5 mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>
+            <p className="mx-5 mb-3 rounded-lg border-2 border-[#0a0a0a] bg-white px-3 py-2 text-sm font-medium text-[#0a0a0a]">{error}</p>
           )}
 
-          <footer className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+          <footer className="flex justify-end gap-2 border-t border-neutral-200 px-5 py-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+              className="cursor-pointer rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 transition hover:border-[#0a0a0a] hover:text-[#0a0a0a]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="cursor-pointer rounded-lg bg-[#0a0a0a] px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
             >
               {saving ? 'Saving...' : task ? 'Save changes' : 'Create task'}
             </button>

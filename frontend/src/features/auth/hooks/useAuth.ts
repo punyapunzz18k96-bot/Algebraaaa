@@ -1,42 +1,24 @@
-import { useState, useEffect, useCallback } from 'react';
-import { authService, type AuthUser, type LoginCredentials } from '../../../services/authService';
+import { useState, useCallback } from 'react';
+import { authService, type LoginCredentials } from '../../../services/authService';
 import type { UserRole } from '../../../types';
+import { useSession } from './useSession';
 
 export function useAuth() {
-  const [user, setUser] = useState<AuthUser | null>(() => authService.getCurrentUser());
-  const [sessionExpired, setSessionExpired] = useState<boolean>(() => authService.isSessionExpired());
+  const session = useSession();
+  const user = session?.user ?? null;
+  // Derived from storage so the banner appears as soon as the watcher clears an
+  // expired/idle session, without keeping a second copy of this state.
+  const sessionExpired = !session && authService.isSessionExpired();
+
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const handleActivity = () => authService.touchActivity();
-    window.addEventListener('click', handleActivity);
-    window.addEventListener('keydown', handleActivity);
-
-    const interval = setInterval(() => {
-      if (!authService.getSession()) {
-        setUser(null);
-        setSessionExpired(true);
-      }
-    }, 15_000);
-
-    return () => {
-      window.removeEventListener('click', handleActivity);
-      window.removeEventListener('keydown', handleActivity);
-      clearInterval(interval);
-    };
-  }, [user]);
 
   const login = useCallback(async (credentials: LoginCredentials) => {
     setLoading(true);
     setError(null);
-    setSessionExpired(false);
     try {
-      const session = await authService.login(credentials);
-      setUser(session.user);
-      return session.user;
+      const nextSession = await authService.login(credentials);
+      return nextSession.user;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Authentication failed.';
       setError(message);
@@ -48,7 +30,6 @@ export function useAuth() {
 
   const logout = useCallback(() => {
     authService.logout();
-    setUser(null);
   }, []);
 
   const hasRole = useCallback(
@@ -56,5 +37,14 @@ export function useAuth() {
     [user]
   );
 
-  return { user, loading, error, sessionExpired, login, logout, hasRole, clearError: () => setError(null) };
+  return {
+    user,
+    loading,
+    error,
+    sessionExpired,
+    login,
+    logout,
+    hasRole,
+    clearError: () => setError(null),
+  };
 }

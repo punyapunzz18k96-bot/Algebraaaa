@@ -13,11 +13,11 @@ export const STATUS_OPTIONS: Array<{
   chip: string;
   dot: string;
 }> = [
-  { value: 'pending', label: 'Pending', chip: 'bg-slate-100 text-slate-700', dot: 'bg-slate-400' },
-  { value: 'in_progress', label: 'In Progress', chip: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-500' },
-  { value: 'blocked', label: 'Blocked', chip: 'bg-rose-100 text-rose-700', dot: 'bg-rose-500' },
-  { value: 'overdue', label: 'Overdue', chip: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500' },
-  { value: 'completed', label: 'Completed', chip: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' },
+  { value: 'pending', label: 'Pending', chip: 'border border-neutral-300 bg-neutral-100 text-neutral-700', dot: 'bg-neutral-400' },
+  { value: 'in_progress', label: 'In Progress', chip: 'border border-neutral-400 bg-neutral-200 text-[#0a0a0a]', dot: 'bg-neutral-700' },
+  { value: 'blocked', label: 'Blocked', chip: 'border-2 border-[#0a0a0a] bg-white text-[#0a0a0a] font-bold', dot: 'bg-[#0a0a0a]' },
+  { value: 'overdue', label: 'Overdue', chip: 'border border-[#0a0a0a] bg-neutral-100 text-[#0a0a0a] font-semibold', dot: 'bg-neutral-800' },
+  { value: 'completed', label: 'Completed', chip: 'border border-[#0a0a0a] bg-[#0a0a0a] text-white', dot: 'bg-[#0a0a0a]' },
 ];
 
 export const PRIORITY_OPTIONS: Array<{
@@ -25,10 +25,10 @@ export const PRIORITY_OPTIONS: Array<{
   label: string;
   chip: string;
 }> = [
-  { value: 'low', label: 'Low', chip: 'bg-slate-100 text-slate-600' },
-  { value: 'medium', label: 'Medium', chip: 'bg-sky-100 text-sky-700' },
-  { value: 'high', label: 'High', chip: 'bg-amber-100 text-amber-700' },
-  { value: 'urgent', label: 'Urgent', chip: 'bg-rose-100 text-rose-700' },
+  { value: 'low', label: 'Low', chip: 'border border-neutral-200 bg-neutral-50 text-neutral-600' },
+  { value: 'medium', label: 'Medium', chip: 'border border-neutral-300 bg-neutral-100 text-neutral-800' },
+  { value: 'high', label: 'High', chip: 'border border-neutral-400 bg-neutral-200 text-[#0a0a0a] font-semibold' },
+  { value: 'urgent', label: 'Urgent', chip: 'border border-[#0a0a0a] bg-[#0a0a0a] text-white font-semibold' },
 ];
 
 /** Board mirrors the workflow statuses from the shared Task type, including overdue. */
@@ -47,13 +47,13 @@ export const statusLabel = (status: TaskStatus): string =>
   STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 
 export const statusChipClass = (status: TaskStatus): string =>
-  STATUS_OPTIONS.find((option) => option.value === status)?.chip ?? 'bg-slate-100 text-slate-700';
+  STATUS_OPTIONS.find((option) => option.value === status)?.chip ?? 'border border-neutral-300 bg-neutral-100 text-neutral-700';
 
 export const statusDotClass = (status: TaskStatus): string =>
-  STATUS_OPTIONS.find((option) => option.value === status)?.dot ?? 'bg-slate-400';
+  STATUS_OPTIONS.find((option) => option.value === status)?.dot ?? 'bg-neutral-400';
 
 export const priorityLabel = (priority: TaskPriority): string =>
   PRIORITY_OPTIONS.find((option) => option.value === priority)?.label ?? priority;
 
 export const priorityChipClass = (priority: TaskPriority): string =>
-  PRIORITY_OPTIONS.find((option) => option.value === priority)?.chip ?? 'bg-slate-100 text-slate-600';
+  PRIORITY_OPTIONS.find((option) => option.value === priority)?.chip ?? 'border border-neutral-200 bg-neutral-50 text-neutral-600';

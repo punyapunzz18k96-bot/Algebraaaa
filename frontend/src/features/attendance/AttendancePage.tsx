@@ -44,14 +44,9 @@ const LEAVE_BADGE_STYLES: Record<LeaveStatus, string> = {
 
 export const AttendancePage: React.FC = () => {
   const { user, hasRole } = useAuth();
-  const isAdmin = hasRole([
-    'ADMIN',
-    'CEO',
-    'DIRECTOR',
-    'COORDINATOR',
-    'PROJECT_MANAGER',
-    'TEAM_LEADER',
-  ]);
+  const isClubWide = hasRole(['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR']);
+  const isTeamScoped = hasRole(['PROJECT_MANAGER', 'TEAM_LEADER']);
+  const isAdmin = isClubWide || isTeamScoped;
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('sessions');
 
@@ -108,16 +103,27 @@ export const AttendancePage: React.FC = () => {
     [user]
   );
 
-  // Scope records and leaves by role
+  // Scope records and leaves by role: club-wide sees everything, managers see
+  // their own team only, and members see only their own entries.
   const visibleRecords = useMemo(() => {
-    if (isAdmin) return records;
+    if (isClubWide) return records;
+    if (isTeamScoped) {
+      const team = user?.team_name;
+      if (!team) return [];
+      return records.filter((rec) => rec.teamName === team);
+    }
     return records.filter((rec) => isOwnEntry(rec.usn, rec.memberName));
-  }, [records, isAdmin, isOwnEntry]);
+  }, [records, isClubWide, isTeamScoped, user?.team_name, isOwnEntry]);
 
   const visibleLeaveRequests = useMemo(() => {
-    if (isAdmin) return leaveRequests;
+    if (isClubWide) return leaveRequests;
+    if (isTeamScoped) {
+      const team = user?.team_name;
+      if (!team) return [];
+      return leaveRequests.filter((lv) => lv.teamName === team);
+    }
     return leaveRequests.filter((lv) => isOwnEntry(lv.usn, lv.memberName));
-  }, [leaveRequests, isAdmin, isOwnEntry]);
+  }, [leaveRequests, isClubWide, isTeamScoped, user?.team_name, isOwnEntry]);
 
   const selectedSession = useMemo(
     () => sessions.find((s) => s.id === selectedSessionId) || sessions[0],

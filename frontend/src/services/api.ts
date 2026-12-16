@@ -1,12 +1,7 @@
+import { apiClient } from './authService';
 
-const API_BASE_URL = 'http://localhost:3000';
-
+/** Lightweight backend liveness check used by development tooling. */
 export async function checkBackend() {
-  const response = await fetch(`${API_BASE_URL}/api/health`);
-
-  if (!response.ok) {
-    throw new Error('Backend connection failed');
-  }
-
-  return response.json();
+  const response = await apiClient.get('/health');
+  return response.data;
 }

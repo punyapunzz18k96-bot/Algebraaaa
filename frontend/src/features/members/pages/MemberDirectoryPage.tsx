@@ -49,6 +49,7 @@ export default function MemberDirectoryPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by name, USN, or department..."
+            maxLength={100}
             className="w-full pl-9 pr-3 py-2 text-sm border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-500"
           />
         </div>
@@ -104,7 +105,7 @@ export default function MemberDirectoryPage() {
                 {filteredMembers.map((member) => (
                   <tr
                     key={member.user_id}
-                    onClick={() => navigate(`/profile/${member.user_id}`, { state: { member } })}
+                    onClick={() => navigate(`/profile/${member.user_id}`)}
                     className="hover:bg-neutral-50 transition cursor-pointer"
                   >
                     <td className="py-3.5 px-4">

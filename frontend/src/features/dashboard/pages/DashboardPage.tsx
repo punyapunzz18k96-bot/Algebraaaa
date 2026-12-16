@@ -18,7 +18,6 @@ import {
 import { authService } from '../../../services/authService';
 import RoleGuard from '../../../components/navigation/RoleGuard';
 import Breadcrumbs from '../../../components/navigation/Breadcrumbs';
-import { STUB_MEMBERS } from '../../members/mockMembersData';
 
 interface MemberProgressDetail {
   user_id: string;
@@ -148,7 +147,11 @@ export default function DashboardPage() {
   const [memberSearch, setMemberSearch] = useState('');
   const [sectionFilter, setSectionFilter] = useState<string>('ALL');
 
-  const isAdminOrCoordinator = user?.role === 'ADMIN' || user?.role === 'COORDINATOR';
+  const isAdminOrCoordinator =
+    user?.role === 'ADMIN' ||
+    user?.role === 'CEO' ||
+    user?.role === 'DIRECTOR' ||
+    user?.role === 'COORDINATOR';
 
   useEffect(() => {
     let mounted = true;
@@ -182,10 +185,9 @@ export default function DashboardPage() {
   }, [data, memberSearch, sectionFilter]);
 
   const openMemberFullDetails = (progressRow: MemberProgressDetail) => {
-    const directoryRecord = STUB_MEMBERS.find((m) => m.user_id === progressRow.user_id);
-    navigate(`/profile/${progressRow.user_id}`, {
-      state: { member: directoryRecord, progressDetail: progressRow },
-    });
+    // Navigate by id only. The profile page re-resolves the record from its own
+    // authorized data source instead of trusting router state / PII in history.
+    navigate(`/profile/${progressRow.user_id}`);
   };
 
   if (loading) {
@@ -223,7 +225,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <RoleGuard allowedRoles={['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER']} hideOnly>
+          <RoleGuard allowedRoles={['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR', 'PROJECT_MANAGER']} hideOnly>
             <button
               type="button"
               onClick={() => navigate('/projects')}
@@ -234,7 +236,7 @@ export default function DashboardPage() {
             </button>
           </RoleGuard>
 
-          <RoleGuard allowedRoles={['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER']} hideOnly>
+          <RoleGuard allowedRoles={['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER']} hideOnly>
             <button
               type="button"
               onClick={() => navigate('/tasks')}
@@ -245,7 +247,7 @@ export default function DashboardPage() {
             </button>
           </RoleGuard>
 
-          <RoleGuard allowedRoles={['ADMIN', 'COORDINATOR']} hideOnly>
+          <RoleGuard allowedRoles={['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR']} hideOnly>
             <button
               type="button"
               onClick={() => navigate('/attendance')}
@@ -321,7 +323,10 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <RoleGuard allowedRoles={['ADMIN', 'COORDINATOR', 'PROJECT_MANAGER', 'TEAM_LEADER']} hideOnly>
+      {/* The stub overview is club-wide data with no per-team ids yet, so only
+          club-wide roles may see it. Team-scoped roles use the Tasks module,
+          which is properly scoped by team. */}
+      <RoleGuard allowedRoles={['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR']} hideOnly>
         <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-5 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div>

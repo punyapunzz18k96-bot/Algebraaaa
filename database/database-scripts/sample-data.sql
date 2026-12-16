@@ -1,3 +1,10 @@
--- Team Algebra - Club Tracking System
+﻿-- Team Algebra - Club Tracking System
 -- TODO: Sample data will be added after the schema is approved.
 -- No tables exist yet; do not run against any database. Not destructive by itself, but verify schema first.
+--
+-- SAFETY (when this file is populated):
+--   * Run only in an isolated test/dev database.
+--   * Wrap in BEGIN/ROLLBACK for dry-run, or COMMIT only with explicit approval.
+--   * Do not include real PII/secrets/passwords; use obviously fake test data.
+--   * Ensure parent rows exist before child rows; respect FK order.
+--   * Use deterministic IDs/tags so test data can be identified.

@@ -1,11 +1,6 @@
-import axios from 'axios';
-
-const configuredBase = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
-
-export const apiClient = axios.create({
-  baseURL: configuredBase ? configuredBase.replace(/\/+$/, '') : '/api',
-  timeout: 10_000,
-  // Session cookies must be sent so the backend can derive role/team scope.
-  withCredentials: true,
-  headers: { 'Content-Type': 'application/json' },
-});
+/**
+ * Tasks and auth share a single axios instance so the base URL, credentials,
+ * and bearer-token handling cannot drift apart. Configuration lives in
+ * `services/authService.ts` (`VITE_API_BASE_URL`).
+ */
+export { apiClient } from '../../../services/authService';

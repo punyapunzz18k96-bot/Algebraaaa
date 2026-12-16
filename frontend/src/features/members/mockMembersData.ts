@@ -1,6 +1,15 @@
 import type { UserRole } from '../../types';
 import type { AccountStatus } from '../../services/authService';
 
+/**
+ * DEMO DATA ONLY — these are placeholder records, not real people.
+ *
+ * Real member directories (names, emails, phone numbers, USNs) must be fetched
+ * from the backend, which must enforce who may read them. This bundled fixture
+ * exists so the demo build has something to render and must not be populated
+ * with production PII.
+ */
+
 export interface ClubMemberRecord {
   user_id: string;
   usn: string;

@@ -1,3 +1,11 @@
--- Team Algebra - Club Tracking System
+﻿-- Team Algebra - Club Tracking System
 -- TODO: Test queries will be added after the schema is approved.
 -- Read-only checks preferred once tables exist; do not run anything destructive.
+--
+-- SAFETY / COVERAGE (when this file is populated):
+--   * Read-only SELECTs only (no INSERT/UPDATE/DELETE/DROP/TRUNCATE/ALTER).
+--   * Run in an isolated test/dev database.
+--   * Cover: invalid status/type values, blank strings, duplicate attendance/attendees/participants,
+--     leave review-state mismatches, read-state mismatches, self-messages, invalid time ranges,
+--     orphaned FKs (should be impossible), and permission/visibility expectations.
+--   * Include expected-result comments for each query.

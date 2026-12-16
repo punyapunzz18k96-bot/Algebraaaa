@@ -1,4 +1,5 @@
 -- ============================================================================
+6cc5ac5 (Update frontend and database scripts)
 -- Team Algebra - Club Tracking System
 -- Member 4 - Attendance Management and Club Activities
 -- FILE: member4-test-setup.sql
@@ -15,6 +16,7 @@
 --   2. Run member4-test-parents.sql (or full parent schema) first.
 --   3. Run member4-tables.sql first.
 --   4. At least 1 member and 2 distinct users must exist.
+6cc5ac5 (Update frontend and database scripts)
 -- ============================================================================
 
 BEGIN;
@@ -45,6 +47,25 @@ CREATE TEMP TABLE m4_test_context (
 -- STEP 3: Validate parent records
 DO $$
 BEGIN
+    IF to_regclass('public.members') IS NULL
+        OR to_regclass('public.users') IS NULL
+        OR to_regclass('public.projects') IS NULL
+        OR to_regclass('public.attendance') IS NULL
+        OR to_regclass('public.leave_requests') IS NULL
+        OR to_regclass('public.meetings') IS NULL
+        OR to_regclass('public.meeting_attendees') IS NULL
+        OR to_regclass('public.meeting_minutes') IS NULL
+        OR to_regclass('public.meeting_action_items') IS NULL
+        OR to_regclass('public.documents') IS NULL
+        OR to_regclass('public.notifications') IS NULL
+        OR to_regclass('public.messages') IS NULL
+        OR to_regclass('public.activities') IS NULL
+        OR to_regclass('public.activity_participants') IS NULL
+    THEN
+        RAISE EXCEPTION
+            'TEST STOPPED: Required parent and/or Member 4 tables are missing. Run member4-test-parents.sql then member4-tables.sql in club_tracking_member4_test.';
+    END IF;
+
     IF NOT EXISTS (SELECT 1 FROM members) THEN
         RAISE EXCEPTION 'TEST STOPPED: members table has no parent records.';
     END IF;
@@ -113,6 +134,7 @@ SELECT
     'Present',
     TIMESTAMPTZ '2096-12-04 09:05:00+00',
     user_id,
+6cc5ac5 (Update frontend and database scripts)
     TIMESTAMPTZ '2096-12-04 09:00:00+00',
     test_tag || '_ATTENDANCE'
 FROM m4_test_context;
@@ -133,6 +155,7 @@ SELECT
     member_id,
     'academic',
     test_tag || '_LEAVE_REQUEST',
+6cc5ac5 (Update frontend and database scripts)
     DATE '2096-12-10',
     DATE '2096-12-11',
     'approved',
@@ -187,6 +210,7 @@ SELECT
     TIMESTAMPTZ '2096-12-04 10:02:00+00',
     user_id,
     'On time'
+6cc5ac5 (Update frontend and database scripts)
 FROM m4_test_context;
 
 INSERT INTO meeting_minutes (
@@ -229,19 +253,7 @@ INSERT INTO documents (
     uploaded_by,
     project_id,
     meeting_id,
-    member_id,
-    document_status
-)
-SELECT
-    test_tag || '_DOCUMENT',
-    'Sample meeting-linked club document',
-    'test.pdf',
-    'https://example.invalid/docs/test.pdf',
-    'application/pdf',
-    user_id,
-    project_id,
-    meeting_id,
-    member_id,
+6cc5ac5 (Update frontend and database scripts)
     'active'
 FROM m4_test_context;
 
@@ -273,6 +285,7 @@ INSERT INTO notifications (
     reference_type,
     reference_id,
     is_read
+6cc5ac5 (Update frontend and database scripts)
 )
 SELECT
     second_user_id,
@@ -282,6 +295,7 @@ SELECT
     'meetings',
     meeting_id,
     FALSE
+6cc5ac5 (Update frontend and database scripts)
 FROM m4_test_context;
 
 INSERT INTO communication (
@@ -289,7 +303,8 @@ INSERT INTO communication (
     receiver_id,
     subject,
     content,
-    is_read
+    is_read,
+    read_at
 )
 SELECT
     user_id,
@@ -297,6 +312,7 @@ SELECT
     'Test Subject',
     test_tag || '_COMMUNICATION',
     FALSE
+6cc5ac5 (Update frontend and database scripts)
 FROM m4_test_context
 WHERE user_id <> second_user_id;
 
@@ -414,6 +430,7 @@ SELECT
     activity_id,
     member_id,
     'Registered participant'
+6cc5ac5 (Update frontend and database scripts)
 FROM m4_test_context;
 
 -- STEP 10: VERIFY TEST RECORDS (expected: 1 per table across all 17 tables)
@@ -501,7 +518,50 @@ WHERE end_date < start_date;
 
 SELECT attendance_id
 FROM attendance
-WHERE check_out_at < check_in_at;
+WHERE check_out_at IS NOT NULL
+  AND check_in_at IS NOT NULL
+  AND check_out_at <= check_in_at;
+
+
+-- Leave review state inconsistencies
+
+SELECT leave_id, approval_status, reviewed_by, reviewed_at
+FROM leave_requests
+WHERE (approval_status = 'pending' AND (reviewed_by IS NOT NULL OR reviewed_at IS NOT NULL))
+   OR (approval_status IN ('approved', 'rejected') AND (reviewed_by IS NULL OR reviewed_at IS NULL));
+
+
+-- Read-state inconsistencies
+
+SELECT notification_id AS record_id, 'notification' AS source
+FROM notifications
+WHERE (is_read = FALSE AND read_at IS NOT NULL)
+   OR (is_read = TRUE AND read_at IS NULL)
+UNION ALL
+SELECT message_id, 'message'
+FROM messages
+WHERE (is_read = FALSE AND read_at IS NOT NULL)
+   OR (is_read = TRUE AND read_at IS NULL);
+
+
+-- Self-messages (should be impossible)
+
+SELECT message_id, sender_id, receiver_id
+FROM messages
+WHERE sender_id = receiver_id;
+
+
+-- Blank required text fields
+
+SELECT attendance_id AS record_id, 'attendance.notes' AS field
+FROM attendance
+WHERE notes IS NOT NULL AND btrim(notes) = ''
+UNION ALL
+SELECT leave_id, 'leave_requests.reason' FROM leave_requests WHERE btrim(reason) = ''
+UNION ALL
+SELECT meeting_id, 'meetings.meeting_title' FROM meetings WHERE btrim(meeting_title) = ''
+UNION ALL
+SELECT message_id, 'messages.content' FROM messages WHERE btrim(content) = '';
 
 SELECT feedback_id
 FROM feedback
@@ -510,6 +570,7 @@ WHERE rating IS NOT NULL AND (rating < 1 OR rating > 5);
 SELECT analytics_record_id
 FROM analytics_records
 WHERE period_end < period_start;
+6cc5ac5 (Update frontend and database scripts)
 
 -- STEP 12: ROLLBACK ALL TEST RECORDS
 ROLLBACK;

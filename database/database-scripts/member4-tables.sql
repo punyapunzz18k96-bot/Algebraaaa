@@ -1,4 +1,5 @@
 -- ============================================================================
+6cc5ac5 (Update frontend and database scripts)
 -- Team Algebra - Club Tracking System
 -- Member 4 - Attendance Management and Club Activities
 -- PostgreSQL DDL for Member 4 owned tables ONLY.
@@ -12,6 +13,7 @@
 --       users(user_id)       - Member 2
 --       members(member_id)   - Member 2
 --       projects(project_id) - Member 3
+6cc5ac5 (Update frontend and database scripts)
 -- ============================================================================
 
 
@@ -64,6 +66,7 @@ CREATE TABLE attendance (
     marked_by         INTEGER NOT NULL
         REFERENCES users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
+6cc5ac5 (Update frontend and database scripts)
     check_in_at       TIMESTAMPTZ,
     check_out_at      TIMESTAMPTZ,
     notes             TEXT,
@@ -75,11 +78,29 @@ CREATE TABLE attendance (
     CONSTRAINT chk_attendance_status
         CHECK (attendance_status IN ('Present', 'Absent', 'Late', 'On Leave')),
 
+    CONSTRAINT chk_attendance_status
+        CHECK (attendance_status IN ('present', 'absent', 'late', 'excused')),
+
+    CONSTRAINT chk_attendance_notes_not_blank
+        CHECK (notes IS NULL OR btrim(notes) <> ''),
+
     CONSTRAINT chk_attendance_checkout
         CHECK (
             check_out_at IS NULL
             OR check_in_at IS NULL
-            OR check_out_at >= check_in_at
+            OR check_out_at > check_in_at
+        ),
+
+    CONSTRAINT chk_attendance_checkin_date
+        CHECK (
+            check_in_at IS NULL
+            OR (check_in_at AT TIME ZONE 'UTC')::date = attendance_date
+        ),
+
+    CONSTRAINT chk_attendance_checkout_date
+        CHECK (
+            check_out_at IS NULL
+            OR (check_out_at AT TIME ZONE 'UTC')::date = attendance_date
         )
 );
 
@@ -112,6 +133,7 @@ CREATE TABLE leave_requests (
     end_date        DATE NOT NULL,
     approval_status VARCHAR(50) NOT NULL DEFAULT 'pending',
     approved_by     INTEGER
+6cc5ac5 (Update frontend and database scripts)
         REFERENCES users(user_id)
         ON DELETE SET NULL ON UPDATE CASCADE,
     reviewed_at     TIMESTAMPTZ,
@@ -122,8 +144,24 @@ CREATE TABLE leave_requests (
     CONSTRAINT chk_leave_dates
         CHECK (end_date >= start_date),
 
+    CONSTRAINT chk_leave_type
+        CHECK (leave_type IN ('sick', 'personal', 'academic', 'emergency', 'other')),
+
+    CONSTRAINT chk_leave_reason_not_blank
+        CHECK (btrim(reason) <> ''),
+
+    CONSTRAINT chk_leave_review_remarks_not_blank
+        CHECK (review_remarks IS NULL OR btrim(review_remarks) <> ''),
+
     CONSTRAINT chk_leave_approval_status
-        CHECK (approval_status IN ('pending', 'approved', 'rejected'))
+        CHECK (approval_status IN ('pending', 'approved', 'rejected')),
+
+    CONSTRAINT chk_leave_review_state
+        CHECK (
+            (approval_status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL)
+            OR
+            (approval_status IN ('approved', 'rejected') AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)
+        )
 );
 
 CREATE INDEX idx_leave_member_id
@@ -156,10 +194,26 @@ CREATE TABLE meetings (
         REFERENCES users(user_id)
         ON DELETE RESTRICT ON UPDATE CASCADE,
     meeting_status VARCHAR(50) NOT NULL DEFAULT 'scheduled',
+6cc5ac5 (Update frontend and database scripts)
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
 
+    CONSTRAINT chk_meeting_title_not_blank
+        CHECK (btrim(meeting_title) <> ''),
+
+    CONSTRAINT chk_meeting_description_not_blank
+        CHECK (description IS NULL OR btrim(description) <> ''),
+
+    CONSTRAINT chk_meeting_location_not_blank
+        CHECK (location IS NULL OR btrim(location) <> ''),
+
+    CONSTRAINT chk_meeting_link_not_blank
+        CHECK (meeting_link IS NULL OR btrim(meeting_link) <> ''),
+
     CONSTRAINT chk_meeting_times
-        CHECK (end_time IS NULL OR end_time >= start_time)
+        CHECK (end_time IS NULL OR end_time > start_time),
+
+    CONSTRAINT chk_meeting_status
+        CHECK (meeting_status IN ('scheduled', 'completed', 'cancelled'))
 );
 
 CREATE INDEX idx_meetings_date
@@ -189,6 +243,7 @@ CREATE TABLE meeting_attendance (
 
     CONSTRAINT uq_meeting_attendance_member
         UNIQUE (meeting_id, member_id)
+6cc5ac5 (Update frontend and database scripts)
 );
 
 -- uq_meeting_attendance_member already indexes meeting_id as its leading column.
@@ -197,6 +252,9 @@ CREATE INDEX idx_meeting_attendance_member
 
 CREATE INDEX idx_meeting_attendance_status
     ON meeting_attendance(attendance_status);
+
+CREATE INDEX idx_meeting_attendees_status
+    ON meeting_attendees(attendance_status);
 
 
 CREATE TABLE meeting_minutes (
@@ -210,6 +268,7 @@ CREATE TABLE meeting_minutes (
         ON DELETE SET NULL ON UPDATE CASCADE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ
+6cc5ac5 (Update frontend and database scripts)
 );
 
 CREATE INDEX idx_meeting_minutes_created_by
@@ -233,6 +292,7 @@ CREATE TABLE action_items (
         ON DELETE SET NULL ON UPDATE CASCADE,
     created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at            TIMESTAMPTZ
+6cc5ac5 (Update frontend and database scripts)
 );
 
 CREATE INDEX idx_action_items_meeting
@@ -275,6 +335,7 @@ CREATE TABLE documents (
         ON DELETE SET NULL ON UPDATE CASCADE,
     document_status VARCHAR(50),
     upload_date     TIMESTAMPTZ NOT NULL DEFAULT now()
+6cc5ac5 (Update frontend and database scripts)
 );
 
 CREATE INDEX idx_documents_uploaded_by
@@ -294,6 +355,9 @@ CREATE INDEX idx_documents_upload_date
 
 CREATE INDEX idx_documents_file_type
     ON documents(file_type);
+
+CREATE INDEX idx_documents_status
+    ON documents(document_status);
 
 
 -- ----------------------------------------------------------------------------
@@ -344,13 +408,31 @@ CREATE TABLE notifications (
     notification_type VARCHAR(50) NOT NULL,
     reference_type    VARCHAR(50),
     reference_id      INTEGER,
+6cc5ac5 (Update frontend and database scripts)
     is_read           BOOLEAN NOT NULL DEFAULT FALSE,
     created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
-    read_at           TIMESTAMPTZ
+    read_at           TIMESTAMPTZ,
+
+    CONSTRAINT chk_notifications_title_not_blank
+        CHECK (btrim(title) <> ''),
+
+    CONSTRAINT chk_notifications_message_not_blank
+        CHECK (btrim(message) <> ''),
+
+    CONSTRAINT chk_notifications_type
+        CHECK (notification_type IN ('announcement', 'meeting', 'task', 'leave', 'document', 'system')),
+
+    CONSTRAINT chk_notifications_read_state
+        CHECK (
+            (is_read = FALSE AND read_at IS NULL)
+            OR
+            (is_read = TRUE AND read_at IS NOT NULL)
+        )
 );
 
 CREATE INDEX idx_notifications_is_read
     ON notifications(recipient_user_id, is_read);
+6cc5ac5 (Update frontend and database scripts)
 
 CREATE INDEX idx_notifications_created
     ON notifications(created_at);
@@ -375,6 +457,7 @@ CREATE TABLE communication (
 
     CONSTRAINT chk_communication_distinct_users
         CHECK (sender_id <> receiver_id)
+6cc5ac5 (Update frontend and database scripts)
 );
 
 CREATE INDEX idx_communication_sender
@@ -385,6 +468,7 @@ CREATE INDEX idx_communication_sent_at
 
 CREATE INDEX idx_communication_is_read
     ON communication(receiver_id, is_read);
+6cc5ac5 (Update frontend and database scripts)
 
 
 -- ----------------------------------------------------------------------------
@@ -519,13 +603,17 @@ CREATE TABLE activities (
         ON DELETE RESTRICT ON UPDATE CASCADE,
     activity_status VARCHAR(50) NOT NULL DEFAULT 'scheduled',
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+6cc5ac5 (Update frontend and database scripts)
 
     CONSTRAINT chk_activity_times
         CHECK (
             end_time IS NULL
             OR start_time IS NULL
-            OR end_time >= start_time
-        )
+            OR end_time > start_time
+        ),
+
+    CONSTRAINT chk_activity_status
+        CHECK (activity_status IN ('scheduled', 'completed', 'cancelled'))
 );
 
 CREATE INDEX idx_activities_date
@@ -549,7 +637,10 @@ CREATE TABLE activity_participants (
     participation_details   TEXT,
 
     CONSTRAINT uq_activity_participant
-        UNIQUE (activity_id, member_id)
+        UNIQUE (activity_id, member_id),
+
+    CONSTRAINT chk_activity_participation_details_not_blank
+        CHECK (participation_details IS NULL OR btrim(participation_details) <> '')
 );
 
 -- uq_activity_participant already indexes activity_id as its leading column.
