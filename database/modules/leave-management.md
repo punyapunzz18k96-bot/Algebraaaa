@@ -2,87 +2,141 @@
 
 **Member 4 – Attendance Management and Club Activities**
 **Technology:** PostgreSQL + Prisma ORM (Node.js + TypeScript)
-**Status:** Proposed Member-4 design, **pending team confirmation and Member 1 integration review**. No confirmed project business rules exist for this module; **nothing is invented**; nothing applied to `schema.prisma`; no migrations; SQL not executed.
+**Status:** Complete Member-4 design proposal, **pending Member 1 integration review into central `prisma/schema.prisma`**. No changes made to `frontend/`, `backend/`, or central `schema.prisma`; no migrations generated.
 
-## 1. Module overview
+---
 
-Leave Management stores leave requests and their review outcome. Core table `leave_requests`. DDL in `database/database-scripts/member4-tables.sql`; ERD in `database/database-diagrams/attendance-erd.md`. Separate from Attendance (`attendance.md`). **No leave limits, leave balances, or approval hierarchies are invented.**
+## 1. Module Overview
+
+Leave Management handles member leave applications, review tracking, approval, and rejection through the `leave_requests` table.
+
+Related DDL: `database/database-scripts/member4-tables.sql`
+Prisma Proposal: `database/modules/member4-prisma-proposal.prisma`
+ER Diagram: `database/database-diagrams/attendance-erd.md`
+
+---
 
 ## 2. Purpose
 
-Let a valid member submit a leave request with type, date range, reason; store request status; support **approval and rejection**; record the **authorized reviewer**, review date, remarks; enforce valid date ranges; prevent inconsistent records. Authorization of *who* may review is **pending** (not invented).
+- Allow members to submit leave requests with a `leave_reason`, `start_date`, and `end_date`.
+- Track `approval_status` (`pending`, `approved`, `rejected`) and default new applications to `pending`.
+- Record the authorized approver (`approved_by -> users(user_id)`), review timestamp (`reviewed_at`), and optional remarks (`review_remarks`).
+- Enforce valid date ranges (`end_date >= start_date`).
 
-## 3. Functional requirements
+---
 
-- Every leave request belongs to a valid member. **[member model pending, Member 2]**
-- Fields: leave request id, member id, leave type, start date, end date, reason, request/approval status, reviewed by, review date, review remarks, created timestamp; updated timestamp **if required**. **[`updated_at` optionality pending]**
-- Support approval **and rejection** (status + reviewer + reviewed time + remarks). **[status enumeration pending; named "approval and rejection"]**
-- Identify the authorized reviewer. **[exact role(s) pending; confirmed roles exist but not which can review leave]**
-- Validate date ranges (`end_date >= start_date`).
-- Prevent invalid/inconsistent records (NOT NULL, FK, CHECK).
-- **Not invented:** leave types, leave limits, leave balances, accrual, approval hierarchies, who can approve.
+## 3. Functional Requirements
 
-## 4. Actors and permissions
-- **Requesting member/student:** submit own leave; view own (view permission **pending**).
-- **Reviewer (authorized):** approve/reject; role(s) **pending**; not invented. Confirmed roles exist (Admin/Project Manager/Team Leader/Student) but **no confirmed leave-approval rule**; `reviewed_by → users`.
-- No leave-balance or hierarchy actors added.
+- Every leave request belongs to a valid member (`member_id -> members(member_id)`).
+- Store `leave_id`, `member_id`, `leave_reason`, `start_date`, `end_date`, `approval_status`, `approved_by`, `created_at` (plus optional `leave_type`, `reviewed_at`, `review_remarks`, `updated_at`).
+- Support leave application (`pending`), approval (`approved`), and rejection (`rejected`).
+- Enforce `end_date >= start_date` at the database layer.
+- Preserve leave request history (`ON DELETE RESTRICT` for `member_id`).
 
-## 5. Entity descriptions
-- **`leave_requests`** — one leave request; PK `leave_id`; FK `member_id → members`; nullable `reviewed_by → users`. *(Parents pending; not created here.)*
+---
 
-## 6. Complete table definitions
+## 4. Actors and Permissions
+
+- **Requesting Member / Student:** submits leave requests for themselves (`member_id`) and views their own leave history.
+- **Authorized Approver (Admin / Project Manager / Team Leader — role enforcement at application layer):** reviews pending leave requests, transitions `approval_status` to `'approved'` or `'rejected'`, and sets `approved_by` (`users.user_id`), `reviewed_at`, and `review_remarks`.
+
+---
+
+## 5. Entity Descriptions
+
+- **`leave_requests`** — stores a single leave application and its approval/rejection outcome. PK: `leave_id`. FKs: `member_id -> members(member_id)`, `approved_by -> users(user_id)`.
+
+---
+
+## 6. Complete Table Definition
 
 ### `leave_requests`
-| Column | PostgreSQL type | Description | Null | Default |
+
+| Column | PostgreSQL Type | Description | Null | Default |
 |---|---|---|---|---|
-| `leave_id` | `INTEGER` (identity) | PK; proposal, not approved | NOT NULL | identity |
-| `member_id` | `INTEGER` | FK → `members(member_id)` (pending) | NOT NULL | — |
-| `leave_type` | `VARCHAR(50)` | type; **enumeration pending** | NOT NULL | — |
-| `start_date` | `DATE` | start | NOT NULL | — |
-| `end_date` | `DATE` | end; `>= start_date` | NOT NULL | — |
-| `reason` | `TEXT` | reason; NOT NULL per task; **nullable variant pending** | NOT NULL | — |
-| `approval_status` | `VARCHAR(50)` | request status; **proposed `{pending,approved,rejected}`; pending** | NOT NULL | `'pending'` |
-| `reviewed_by` | `INTEGER` | FK → `users(user_id)` authorized reviewer (pending) | NULL | — |
-| `reviewed_at` | `TIMESTAMPTZ` | review date; nullable until reviewed | NULL | — |
-| `review_remarks` | `TEXT` | nullable | NULL | — |
-| `created_at` | `TIMESTAMPTZ` | created | NOT NULL | `now()` |
-| `updated_at` | `TIMESTAMPTZ` | **if required; app-maintained; no trigger; pending** | NULL | — |
+| `leave_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `member_id` | `INTEGER` | FK → `members(member_id)` | NOT NULL | — |
+| `leave_type` | `VARCHAR(50)` | Optional leave category (e.g., `medical`, `academic`, `personal`) | NULL | — |
+| `leave_reason` | `TEXT` | Reason for requesting leave | NOT NULL | — |
+| `start_date` | `DATE` | First day of leave | NOT NULL | — |
+| `end_date` | `DATE` | Last day of leave (`>= start_date`) | NOT NULL | — |
+| `approval_status` | `VARCHAR(50)` | Workflow status (`'pending'`, `'approved'`, `'rejected'`) | NOT NULL | `'pending'` |
+| `approved_by` | `INTEGER` | FK → `users(user_id)` (authorized approver/reviewer; NULL while pending) | NULL | — |
+| `reviewed_at` | `TIMESTAMPTZ` | Timestamp when approved or rejected | NULL | — |
+| `review_remarks` | `TEXT` | Optional remarks from approver | NULL | — |
+| `created_at` | `TIMESTAMPTZ` | Application creation timestamp | NOT NULL | `now()` |
+| `updated_at` | `TIMESTAMPTZ` | Last update timestamp | NULL | — |
 
-## 7. Column descriptions and data types
-See §6. PostgreSQL-compatible. `approval_status` proposed CHECK set **flagged pending**; not a confirmed rule. Prisma-compatible conceptually; `schema.prisma` not modified.
+---
 
-## 8. PK and FK details
-- **PK:** `leave_id` INTEGER identity (proposal, pending).
-- **FKs:** `member_id → members(member_id)` `ON DELETE RESTRICT ON UPDATE CASCADE`; `reviewed_by → users(user_id)` `ON DELETE SET NULL ON UPDATE CASCADE`. INTEGER-compatible. Parents **pending**; not created here.
+## 7. Primary Key and Foreign Key Details
 
-## 9. Relationships and cardinalities
-- `members` **1:N** `leave_requests`. Participation `member_id` mandatory.
-- `users` **1:N** `leave_requests.reviewed_by` (reviewer; nullable until reviewed). Reviewer entity pending Member 2.
-- Leave `approval_status` 1 per request. No `leave_balances` (not added). `attendance` separate.
+- **Primary Key:** `leave_id` (`INTEGER GENERATED BY DEFAULT AS IDENTITY`).
+- **Foreign Keys:**
+  - `leave_requests.member_id` → `members(member_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `leave_requests.approved_by` → `users(user_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
 
-## 10. Constraints
-- **PK** `leave_id`; **FK** `member_id`,`reviewed_by`.
-- **NOT NULL:** `member_id`,`leave_type`,`start_date`,`end_date`,`reason`,`approval_status`,`created_at`.
-- **CHECK:** `chk_leave_dates end_date >= start_date`; **proposed** `chk_leave_approval_status IN ('pending','approved','rejected')` (pending confirmation).
-- **DEFAULT:** `approval_status='pending'`, `created_at=now()`. `updated_at` app-maintained (no trigger).
-- **UNIQUE:** none added (no invented uniqueness).
+---
 
-## 11. Indexing recommendations
-`idx_leave_member_id`, `idx_leave_dates(start,end)`, `idx_leave_status`, `idx_leave_reviewed_by`. FK indexes; pending extras.
+## 8. Relationships and Cardinalities
 
-## 12. Business rules
-**No confirmed leave business rules.** Task-stated requirements only + confirmed global rules. **Not invented:** leave types, limits, balances, accrual, hierarchy, approval role, `updated_at` trigger. Unconfirmed = pending. No confirmed project rule changed.
+- `members` **1:N** `leave_requests` (a member may submit zero or more leave requests; each request belongs to exactly one member).
+- `users` **1:N** `leave_requests.approved_by` (a user may approve/reject zero or more leave requests; `approved_by` is nullable while `'pending'`).
 
-## 13. Example use cases
-Submit request for date range; reject invalid range; mark `approved`/`rejected` by authorized reviewer with `reviewed_at` + remarks **[role + status strings pending]**; review own history.
+---
 
-## 14. Validation requirements
-- valid member; valid `reviewed_by`; `end_date >= start_date`; required NOT NULL; FK compatibility; status consistent (e.g., reviewed fields when reviewed **[not DB-enforced; app-level pending]**); SQL valid PostgreSQL; order respects dependency; ERD matches SQL; no invented rules.
+## 9. Constraints and Indexes
 
-## 15. Dependencies on other modules
-- **Member 1:** PK approval; naming; `members`/`users` resolution; integration; migrations (not created); `schema.prisma` (not touched).
-- **Member 2:** `members`,`users`; reviewer identity.
-- **Member 3:** none. **Member 4:** separate from `attendance`, `meeting_attendees`.
+### Constraints
+- `chk_leave_dates`: `CHECK (end_date >= start_date)`
+- `chk_leave_approval_status`: `CHECK (approval_status IN ('pending', 'approved', 'rejected'))`
 
-## 16. Pending decisions
-- [ ] leave type enumeration; `approval_status` final set; `reason` nullable; `updated_at`; authorized reviewer role(s); reviewed-field consistency enforcement; `reviewed_at` vs `review_date` naming; `members` vs "student" name; PK approval; PR review.
+### Indexes
+- `idx_leave_member_id` on `leave_requests(member_id)`
+- `idx_leave_dates` on `leave_requests(start_date, end_date)`
+- `idx_leave_status` on `leave_requests(approval_status)`
+- `idx_leave_approved_by` on `leave_requests(approved_by)`
+
+---
+
+## 10. Prisma-Compatible Model Definition
+
+```prisma
+model LeaveRequest {
+  leave_id        Int       @id @default(autoincrement())
+  member_id       Int
+  leave_type      String?   @db.VarChar(50)
+  leave_reason    String
+  start_date      DateTime  @db.Date
+  end_date        DateTime  @db.Date
+  approval_status String    @default("pending") @db.VarChar(50)
+  approved_by     Int?
+  reviewed_at     DateTime? @db.Timestamptz
+  review_remarks  String?
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime? @updatedAt @db.Timestamptz
+
+  @@index([member_id])
+  @@index([start_date, end_date])
+  @@index([approval_status])
+  @@index([approved_by])
+  @@map("leave_requests")
+}
+```
+
+---
+
+## 11. Sample Data and Test Scenarios
+
+### Sample Data (Conceptual)
+- Pending request: `(leave_id=1, member_id=1, leave_type='academic', leave_reason='University exam preparation', start_date='2026-12-10', end_date='2026-12-11', approval_status='pending', approved_by=NULL)`
+- Approved request: `(leave_id=2, member_id=1, leave_type='medical', leave_reason='Doctor appointment', start_date='2026-12-15', end_date='2026-12-15', approval_status='approved', approved_by=1, reviewed_at='2026-12-14T10:00:00Z')`
+
+### Test Scenarios
+1. **Submit leave application:** Insert a row without `approval_status` → defaults to `'pending'`, `approved_by` is `NULL`.
+2. **Approve & reject workflow:** Update `approval_status` to `'approved'` or `'rejected'` with `approved_by`, `reviewed_at`, and `review_remarks`.
+3. **Invalid date range:** Attempt to insert `end_date < start_date` → must fail on `chk_leave_dates`.
+4. **Invalid status:** Attempt to insert `approval_status = 'cancelled'` → must fail on `chk_leave_approval_status`.
+5. **Single-day leave:** Insert `start_date = end_date` → succeeds (`>=` allows single-day leave).
+
+*(See `database/database-scripts/member4-test-setup.sql` for the executable transactional test harness.)*

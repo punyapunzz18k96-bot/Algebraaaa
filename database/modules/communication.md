@@ -1,75 +1,202 @@
-# Communication and Notifications Module
+# Announcements and Communication Module
 
 **Member 4 – Attendance Management and Club Activities**
 **Technology:** PostgreSQL + Prisma ORM (Node.js + TypeScript)
-**Status:** Proposed Member-4 design, **pending team confirmation and Member 1 integration review**. No confirmed business rules beyond noted; **nothing is invented**; nothing applied to `schema.prisma`; no migrations; SQL not executed.
+**Status:** Complete Member-4 design proposal, **pending Member 1 integration review into central `prisma/schema.prisma`**. No changes made to `frontend/`, `backend/`, or central `schema.prisma`; no migrations generated.
 
-## 1. Module overview
+---
 
-Two **separate** concepts:
-- **A. Notifications** (`notifications`) — system-generated alerts to a recipient; read/unread; history.
-- **B. Direct communication** (`messages`) — member-to-member messages; sender/receiver; separate from notifications.
-DDL in `database/database-scripts/member4-tables.sql`; ERD in `database/database-diagrams/activities-erd.md`. **No chat rooms, group conversations, or attachments** (not required). No `announcements`/extra tables invented.
+## 1. Module Overview
+
+This module handles club-wide announcements, user-targeted notifications, and direct user-to-user communication across three distinct tables:
+
+1. **`announcements`** — club-wide or project-scoped announcements posted by authorized users.
+2. **`notifications`** — system-generated or event-triggered user notifications with read/unread tracking.
+3. **`communication`** — direct user-to-user messages/communication records with sender, receiver, subject/content, and read status.
+
+Related DDL: `database/database-scripts/member4-tables.sql`
+Prisma Proposal: `database/modules/member4-prisma-proposal.prisma`
+ER Diagram: `database/database-diagrams/activities-erd.md`
+
+---
 
 ## 2. Purpose
 
-Notify users (valid recipient; title; message; type; read/unread; created; read time if required; history). Support direct messages (sender; receiver; content; sent time; read status if required). Keep messages **separate** from notifications. No confirmed communication business rules; pending.
+- Publish and manage club announcements (`announcements`) with optional project scope, pinning, and expiration.
+- Deliver user notifications (`notifications`) with read/unread state (`is_read`, `read_at`) and history.
+- Support direct member-to-member/user-to-user communication (`communication`) separate from announcements and system notifications.
 
-## 3. Functional requirements
+---
 
-### A. Notifications
-- `notifications`: notification id, recipient user id, title, message, type, read/unread status, created timestamp, read timestamp **if required**.
-- Valid recipient; support unread + read; support history; suitable indexes. **notification_type value set pending.**
+## 3. Functional Requirements
 
-### B. Direct communication
-- `messages`: message id, sender member/user id, receiver member/user id, message content, sent timestamp, read status **if required**.
-- Sender/receiver relationships; **prevent invalid sender/receiver references** (FK); keep separate from notifications. **read status pending.**
+- **Announcements:** create, pin, publish, and archive announcements with `title`, `content`, `created_by`, optional `target_audience` / `project_id`, and `published_at`.
+- **Notifications:** target a valid `recipient_user_id`, store `title`, `message`, `notification_type`, optional reference (`reference_type`, `reference_id`), `is_read`, `created_at`, and `read_at`.
+- **Communication:** store sender (`sender_id -> users.user_id`), receiver (`receiver_id -> users.user_id`), optional `subject`, `content`, `sent_at`, `is_read`, and `read_at`. Prevent self-messaging if enforced at DB/app layer (`chk_communication_distinct_users`: `sender_id <> receiver_id`).
 
-## 4. Actors and permissions
-- Notification `recipient_user_id → users`; sender/receiver `→ users`. **notifications sent by whom** + access + read authorization = **pending**; not invented. Confirmed roles exist but no communication rule. (Confirmed progress-visibility rules are separate and not extended to communication.)
+---
 
-## 5. Entity descriptions
-- **`notifications`** (PK `notification_id`; FK `recipient_user_id→users`; `is_read` bool default false; `read_at` nullable).
-- **`messages`** (PK `message_id`; FK `sender_id→users`, `receiver_id→users`; `is_read` nullable; `read_at` nullable). *(Parents pending.)*
+## 4. Actors and Permissions
 
-## 6. Complete table definitions
+- **Authorized Announcer (Admin / Project Manager / Team Leader — role enforcement at application layer):** publishes and manages `announcements`.
+- **Recipient / Sender / Receiver (`users.user_id`):** receives `notifications` and sends/receives direct `communication` records.
 
-### `notifications`
-`notification_id` INTEGER identity PK; `recipient_user_id` INTEGER NOT NULL → `users` CASCADE; `title` VARCHAR(255) NOT NULL; `message` TEXT NOT NULL; `notification_type` VARCHAR(50) NOT NULL (enum pending); `is_read` BOOLEAN NOT NULL DEFAULT FALSE; `created_at` TIMESTAMPTZ NOT NULL `now()`; `read_at` TIMESTAMPTZ NULL.
+---
 
-### `messages`
-`message_id` INTEGER identity PK; `sender_id` INTEGER NOT NULL → `users` RESTRICT; `receiver_id` INTEGER NOT NULL → `users` RESTRICT; `content` TEXT NOT NULL; `sent_at` TIMESTAMPTZ NOT NULL `now()`; `is_read` BOOLEAN NULL (if required; pending); `read_at` TIMESTAMPTZ NULL. No attachments/rooms.
+## 5. Complete Table Definitions
 
-## 7. Column descriptions and data types
-PostgreSQL-compatible (INTEGER/VARCHAR/TEXT/TIMESTAMPTZ/BOOLEAN). No invented type/value lists. Prisma-compatible conceptually; schema not modified.
+### 5.1 `announcements`
 
-## 8. PK and FK details
-- PKs `notification_id`,`message_id` INTEGER identity (proposal, pending).
-- FKs INTEGER-compatible: `notifications.recipient_user_id→users(user_id)` `ON DELETE CASCADE ON UPDATE CASCADE`; `messages.sender_id→users` `ON DELETE RESTRICT ON UPDATE CASCADE`; `messages.receiver_id→users` `ON DELETE RESTRICT ON UPDATE CASCADE`. `users` **pending** (Member 2); not created. sender/receiver distinct objects; **sender≠receiver CHECK not added** (pending).
-- **notifications vs messages kept separate.**
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `announcement_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `title` | `VARCHAR(255)` | Announcement headline | NOT NULL | — |
+| `content` | `TEXT` | Announcement body | NOT NULL | — |
+| `created_by` | `INTEGER` | FK → `users(user_id)` | NOT NULL | — |
+| `target_audience` | `VARCHAR(100)` | Audience scope (e.g., `all`, `students`, `team_leaders`, `project`) | NULL | `'all'` |
+| `project_id` | `INTEGER` | FK → `projects(project_id)` (optional project-specific announcement) | NULL | — |
+| `is_pinned` | `BOOLEAN` | Pin to top flag | NOT NULL | `FALSE` |
+| `announcement_status` | `VARCHAR(50)` | Status (`draft`, `published`, `archived`) | NOT NULL | `'published'` |
+| `published_at` | `TIMESTAMPTZ` | Publish timestamp | NOT NULL | `now()` |
+| `expires_at` | `TIMESTAMPTZ` | Optional expiration timestamp | NULL | — |
+| `created_at` | `TIMESTAMPTZ` | Creation timestamp | NOT NULL | `now()` |
 
-## 9. Relationships and cardinalities
-- `users` **1:N** `notifications.recipient_user_id`.
-- `users` **1:N** `messages.sender_id`; `users` **1:N** `messages.receiver_id` (a user can send/receive many; sender/receiver separate FKs).
-- No self-reference; no groups/rooms. 
+### 5.2 `notifications`
 
-## 10. Constraints
-- PK/FK; **NOT NULL:** notif recipient/title/message/type/is_read/created_at; msg sender/receiver/content/sent_at; **DEFAULT** `is_read=false`,`created_at=now()`,`sent_at=now()`; **UNIQUE/CHECK:** none invented (type sets + `is_read` semantics pending).
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `notification_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `recipient_user_id` | `INTEGER` | FK → `users(user_id)` | NOT NULL | — |
+| `title` | `VARCHAR(255)` | Notification title | NOT NULL | — |
+| `message` | `TEXT` | Notification message body | NOT NULL | — |
+| `notification_type` | `VARCHAR(50)` | Category (e.g., `announcement`, `leave`, `meeting`, `task`, `system`) | NOT NULL | — |
+| `reference_type` | `VARCHAR(50)` | Optional source entity name | NULL | — |
+| `reference_id` | `INTEGER` | Optional source entity PK | NULL | — |
+| `is_read` | `BOOLEAN` | Read state | NOT NULL | `FALSE` |
+| `created_at` | `TIMESTAMPTZ` | Creation timestamp | NOT NULL | `now()` |
+| `read_at` | `TIMESTAMPTZ` | Timestamp when marked read | NULL | — |
 
-## 11. Indexing recommendations
-notifications: `recipient`,`(recipient,is_read)`,`created_at`,`type`. messages: `sender`,`receiver`,`sent_at`,`(receiver,is_read)`. FK indexes.
+### 5.3 `communication`
 
-## 12. Business rules
-**No confirmed communication business rules.** Task requirements only + confirmed globals. **Not invented:** `notification_type`, read semantics, `read_at`, message `is_read`, announcements, groups, attachments, sender≠receiver. Pending. Messages separate from notifications.
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `communication_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `sender_id` | `INTEGER` | FK → `users(user_id)` | NOT NULL | — |
+| `receiver_id` | `INTEGER` | FK → `users(user_id)` | NOT NULL | — |
+| `subject` | `VARCHAR(255)` | Optional subject line | NULL | — |
+| `content` | `TEXT` | Message body | NOT NULL | — |
+| `sent_at` | `TIMESTAMPTZ` | Sent timestamp | NOT NULL | `now()` |
+| `is_read` | `BOOLEAN` | Read state | NOT NULL | `FALSE` |
+| `read_at` | `TIMESTAMPTZ` | Timestamp when marked read | NULL | — |
 
-## 13. Example use cases
-System sends notification (read/unread toggle; read_at); member sends direct message; receiver reads; query unread for recipient. Concrete strings pending.
+---
 
-## 14. Validation requirements
-valid recipient/sender/receiver; required NOT NULL; FK compatibility; separate tables; SQL valid; order respects dependency; ERD matches SQL; no invented rules.
+## 6. Primary Key and Foreign Key Details
 
-## 15. Dependencies on other modules
-**Member 1:** PK; naming; integration; schema; migrations. **Member 2:** `users`. **Member 3:** none (notifications about tasks/projects not modeled). **Member 4:** `meetings`/`activities`/`documents` events not auto-wired (pending).
+- **PKs:** `announcement_id`, `notification_id`, `communication_id` (`INTEGER GENERATED BY DEFAULT AS IDENTITY`).
+- **FKs:**
+  - `announcements.created_by` → `users(user_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `announcements.project_id` → `projects(project_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
+  - `notifications.recipient_user_id` → `users(user_id)` (`ON DELETE CASCADE ON UPDATE CASCADE`)
+  - `communication.sender_id` → `users(user_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `communication.receiver_id` → `users(user_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
 
-## 16. Pending decisions
-- [ ] `notification_type` set; notification source; read semantics; `read_at`; message `is_read` requirement; `sender`/`receiver`→users vs members; `announcements` (not added); groups/rooms/attachments (not added); sender≠receiver; PK approval.
+---
+
+## 7. Relationships and Cardinalities
+
+- `users` **1:N** `announcements` (`created_by`)
+- `projects` **1:N** `announcements` (`project_id`, optional)
+- `users` **1:N** `notifications` (`recipient_user_id`)
+- `users` **1:N** `communication` (`sender_id`) and `users` **1:N** `communication` (`receiver_id`)
+
+---
+
+## 8. Constraints and Indexes
+
+### Constraints
+- `chk_announcements_status`: `CHECK (announcement_status IN ('draft', 'published', 'archived'))` on `announcements`.
+- `chk_communication_distinct_users`: `CHECK (sender_id <> receiver_id)` on `communication`.
+
+### Indexes
+- `announcements`: `idx_announcements_created_by`, `idx_announcements_project_id`, `idx_announcements_status`, `idx_announcements_published_at`
+- `notifications`: `idx_notifications_is_read (recipient_user_id, is_read)`, `idx_notifications_created (created_at)`, `idx_notifications_type (notification_type)`
+- `communication`: `idx_communication_sender (sender_id)`, `idx_communication_sent_at (sent_at)`, `idx_communication_is_read (receiver_id, is_read)`
+
+---
+
+## 9. Prisma-Compatible Model Definitions
+
+```prisma
+model Announcement {
+  announcement_id     Int       @id @default(autoincrement())
+  title               String    @db.VarChar(255)
+  content             String
+  created_by          Int
+  target_audience     String?   @default("all") @db.VarChar(100)
+  project_id          Int?
+  is_pinned           Boolean   @default(false)
+  announcement_status String    @default("published") @db.VarChar(50)
+  published_at        DateTime  @default(now()) @db.Timestamptz
+  expires_at          DateTime? @db.Timestamptz
+  created_at          DateTime  @default(now()) @db.Timestamptz
+
+  @@index([created_by])
+  @@index([project_id])
+  @@index([announcement_status])
+  @@index([published_at])
+  @@map("announcements")
+}
+
+model Notification {
+  notification_id   Int       @id @default(autoincrement())
+  recipient_user_id Int
+  title             String    @db.VarChar(255)
+  message           String
+  notification_type String    @db.VarChar(50)
+  reference_type    String?   @db.VarChar(50)
+  reference_id      Int?
+  is_read           Boolean   @default(false)
+  created_at        DateTime  @default(now()) @db.Timestamptz
+  read_at           DateTime? @db.Timestamptz
+
+  @@index([recipient_user_id, is_read])
+  @@index([created_at])
+  @@index([notification_type])
+  @@map("notifications")
+}
+
+model Communication {
+  communication_id Int       @id @default(autoincrement())
+  sender_id        Int
+  receiver_id      Int
+  subject          String?   @db.VarChar(255)
+  content          String
+  sent_at          DateTime  @default(now()) @db.Timestamptz
+  is_read          Boolean   @default(false)
+  read_at          DateTime? @db.Timestamptz
+
+  @@index([sender_id])
+  @@index([sent_at])
+  @@index([receiver_id, is_read])
+  @@map("communication")
+}
+```
+
+---
+
+## 10. Sample Data and Test Scenarios
+
+### Sample Data (Conceptual)
+- `announcements`: `(title='Welcome to Spring Term', content='Weekly club meetings start Friday.', created_by=1, target_audience='all', is_pinned=true, announcement_status='published')`
+- `notifications`: `(recipient_user_id=2, title='Leave Request Approved', message='Your leave request #1 has been approved.', notification_type='leave', reference_type='leave_requests', reference_id=1, is_read=false)`
+- `communication`: `(sender_id=1, receiver_id=2, subject='Meeting Prep', content='Please upload the ERD slides before 10 AM.', is_read=false)`
+
+### Test Scenarios
+1. **Publish announcement:** Insert an `announcements` row and query active published items (`announcement_status = 'published'`, `is_pinned DESC`, `published_at DESC`).
+2. **Deliver & read notification:** Insert unread `notifications` (`is_read = false`), then update `is_read = true`, `read_at = now()`.
+3. **Send direct communication:** Insert `communication` between two distinct users (`sender_id <> receiver_id`).
+4. **Reject self-message:** Attempt `sender_id = receiver_id` → fails on `chk_communication_distinct_users`.
+5. **Query unread inbox:** Filter `communication` by `(receiver_id, is_read = false)`.
+
+*(See `database/database-scripts/member4-test-setup.sql` for the executable transactional test harness.)*

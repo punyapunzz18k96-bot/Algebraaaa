@@ -2,93 +2,193 @@
 
 **Member 4 – Attendance Management and Club Activities**
 **Technology:** PostgreSQL + Prisma ORM (Node.js + TypeScript)
-**Status:** Proposed Member-4 design, **pending team confirmation and Member 1 integration review**. No confirmed project business rules exist for this module beyond those noted; **nothing is invented**; nothing applied to `schema.prisma`; no migrations; SQL not executed.
+**Status:** Complete Member-4 design proposal, **pending Member 1 integration review into central `prisma/schema.prisma`**. No changes made to `frontend/`, `backend/`, or central `schema.prisma`; no migrations generated.
 
-## 1. Module overview
+---
 
-Attendance Management records member attendance with full history. Core entity `attendance`. Related DDL in `database/database-scripts/member4-tables.sql`; ERD in `database/database-diagrams/attendance-erd.md` (includes leave management). No separate attendance-session entity is required by this task; session modeling is **pending**.
+## 1. Module Overview
+
+Attendance Management monitors member attendance across club sessions and maintains complete daily attendance history. It consists of two core tables:
+
+1. **`attendance_sessions`** — defines each scheduled or ad-hoc attendance session (date, time window, session type, creator).
+2. **`attendance`** — records each member's attendance status for a specific session, along with who marked it and when.
+
+Related DDL: `database/database-scripts/member4-tables.sql`
+Prisma Proposal: `database/modules/member4-prisma-proposal.prisma`
+ER Diagram: `database/database-diagrams/attendance-erd.md`
+
+---
 
 ## 2. Purpose
 
-Store daily attendance per member, preserve attendance history, prevent duplicate records for the same member and attendance session/date (per approved rules — **none finalized**), and identify who can record/view attendance. Distinct from Leave Management (this module) and from meeting attendance (`meeting_attendees`, see `meetings.md`).
+- Store daily attendance across defined attendance sessions.
+- Maintain complete attendance history without overwriting past sessions.
+- Prevent duplicate attendance records for the same member and session (`UNIQUE (member_id, session_id)`).
+- Support authorized attendance marking (`marked_by` referencing `users(user_id)` and `marked_at` timestamp).
+- Keep session-based daily attendance separate from Leave Management (`leave_requests`) and Meeting Attendance (`meeting_attendance` in `meetings.md`).
 
-## 3. Functional requirements
+---
 
-- Record attendance for a valid member. **[confirmed: every student has an individual login; membership model pending]**
-- Attendance fields: attendance id, member id, attendance date, attendance status, check-in date/time; check-out date/time **only if required**; notes **if required**; created timestamp. **[check-out/notes optionality pending]**
-- Prevent duplicate attendance records for the same member and attendance session/date according to approved attendance rules. **[approved rules pending; implemented as UNIQUE(member_id, attendance_date); session modeling pending]**
-- Support attendance history (no overwriting).
-- Identify who can record attendance and who can view attendance (**pending** role rules; not invented).
-- Apply appropriate constraints and indexes.
-- **Not assumed:** location tracking, GPS verification, check-out, notes — **pending**.
+## 3. Functional Requirements
 
-## 4. Actors and permissions
+- Create and manage attendance sessions (`attendance_sessions`) with date, optional time window, session type, and creator.
+- Record attendance (`attendance`) for a valid member (`member_id`) and valid session (`session_id`).
+- Enforce supported attendance statuses: **`Present`**, **`Absent`**, **`Late`**, **`On Leave`**.
+- Prevent duplicate attendance for the same `(member_id, session_id)` pair.
+- Track who marked the attendance (`marked_by`) and when (`marked_at`).
+- Preserve historical attendance records (`ON DELETE RESTRICT` on member and session references).
 
-- **Student/member:** own attendance history **visibility is pending**; confirmed general rule: students view only own progress (BR-17, progress) — does **not** automatically grant attendance views. No confirmed attendance permission rule. **[pending]**
-- **Team Leader / Admin / Project Manager / attendance recorder role:** who can record/view attendance **pending**; not invented. Confirmed roles exist (Admin, Project Manager, Team Leader, Student) but attendance-specific permissions are **not** confirmed.
+---
 
-## 5. Entity descriptions
+## 4. Actors and Permissions
 
-- **`attendance`** — one record per member per attendance occasion/date. Owns surrogate PK `attendance_id`; references `members(member_id)`. *(Parent `members` is Member-2-owned; final name/PK pending; not created here.)*
+- **Authorized Attendance Marker (Admin / Project Manager / Team Leader — role enforcement at application layer):** creates `attendance_sessions` (`created_by -> users.user_id`) and records/updates `attendance` (`marked_by -> users.user_id`).
+- **Student / Member:** subject of the attendance record (`member_id -> members.member_id`); views own attendance history per application access policy.
 
-## 6. Complete table definitions
+---
 
-### `attendance`
-| Column | PostgreSQL type | Description | Null | Default |
+## 5. Entity Descriptions
+
+- **`attendance_sessions`** — represents a club attendance occasion (e.g., daily standup, club workshop, sprint review). PK: `session_id`. FK: `created_by -> users(user_id)`.
+- **`attendance`** — represents one member's attendance record in one session. PK: `attendance_id`. FKs: `member_id -> members(member_id)`, `session_id -> attendance_sessions(session_id)`, `marked_by -> users(user_id)`.
+
+---
+
+## 6. Complete Table Definitions
+
+### 6.1 `attendance_sessions`
+
+| Column | PostgreSQL Type | Description | Null | Default |
 |---|---|---|---|---|
-| `attendance_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | PK; Member-1 proposal, not approved | NOT NULL | identity |
-| `member_id` | `INTEGER` | FK → `members(member_id)` (pending) | NOT NULL | — |
-| `attendance_date` | `DATE` | attendance date | NOT NULL | — |
-| `attendance_status` | `VARCHAR(50)` | status; **enumeration pending** | NOT NULL | — |
-| `check_in_at` | `TIMESTAMPTZ` | check-in time | NULL | — |
-| `check_out_at` | `TIMESTAMPTZ` | check-out; **only if required; pending** | NULL | — |
-| `notes` | `TEXT` | **if required; pending** | NULL | — |
-| `created_at` | `TIMESTAMPTZ` | creation timestamp | NOT NULL | `now()` |
+| `session_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `session_title` | `VARCHAR(255)` | Title or label of the session | NOT NULL | — |
+| `session_date` | `DATE` | Calendar date of the session | NOT NULL | — |
+| `start_time` | `TIME` | Scheduled start time | NULL | — |
+| `end_time` | `TIME` | Scheduled end time (`>= start_time`) | NULL | — |
+| `session_type` | `VARCHAR(50)` | Session category (e.g., `daily`, `workshop`, `club_event`) | NULL | — |
+| `location` | `VARCHAR(255)` | Physical or virtual venue | NULL | — |
+| `description` | `TEXT` | Optional session notes | NULL | — |
+| `created_by` | `INTEGER` | FK → `users(user_id)` | NOT NULL | — |
+| `created_at` | `TIMESTAMPTZ` | Record creation timestamp | NOT NULL | `now()` |
 
-## 7. Column descriptions and data types
-See §6. PostgreSQL-compatible types. `attendance_status` value set **not** constrained (no invented statuses). Prisma-compatible mapping is conceptual; `schema.prisma` **not** modified.
+### 6.2 `attendance`
 
-## 8. PK and FK details
-- **PK:** `attendance_id` INTEGER identity (Member-1 proposal, pending approval).
-- **FK:** `member_id → members(member_id)` INTEGER, **pending** parent; `ON DELETE RESTRICT ON UPDATE CASCADE` protects history; parent **not** created here. Confirmed term "student"; final table name pending (Member 2).
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `attendance_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `member_id` | `INTEGER` | FK → `members(member_id)` | NOT NULL | — |
+| `session_id` | `INTEGER` | FK → `attendance_sessions(session_id)` | NOT NULL | — |
+| `attendance_status` | `VARCHAR(50)` | One of `'Present'`, `'Absent'`, `'Late'`, `'On Leave'` | NOT NULL | — |
+| `marked_at` | `TIMESTAMPTZ` | Timestamp when attendance was marked | NOT NULL | `now()` |
+| `marked_by` | `INTEGER` | FK → `users(user_id)` (authorized marker) | NOT NULL | — |
+| `check_in_at` | `TIMESTAMPTZ` | Optional check-in timestamp | NULL | — |
+| `check_out_at` | `TIMESTAMPTZ` | Optional check-out timestamp (`>= check_in_at`) | NULL | — |
+| `notes` | `TEXT` | Optional remarks | NULL | — |
+| `created_at` | `TIMESTAMPTZ` | Row creation timestamp | NOT NULL | `now()` |
 
-## 9. Relationships and cardinalities
-- `members` **1:N** `attendance` (a member has many attendance records; each record one member). *(Member 2; pending.)*
-- `attendance` N:1 `members`. Participation: `member_id` mandatory.
-- (Leave management is a separate table in the same ERD; see `leave-management.md`.)
-- `meeting_attendees` is a **separate** meeting-attendance relationship (see `meetings.md`); not mixed with `attendance`.
+---
 
-## 10. Constraints
-- **PK** `attendance_id`. **FK** `member_id`.
-- **NOT NULL:** `member_id`, `attendance_date`, `attendance_status`, `created_at`.
-- **UNIQUE:** `uq_attendance_member_date (member_id, attendance_date)` — prevents duplicate per member+date; **session modeling pending**.
-- **CHECK:** `chk_attendance_checkout` check_out ≥ check_in when both present.
-- **DEFAULT:** `created_at = now()`.
-- `attendance_status` enumeration **not** constrained (pending).
+## 7. Primary Key and Foreign Key Details
 
-## 11. Indexing recommendations
-- `idx_attendance_member_id`, `idx_attendance_date`, `idx_attendance_status`; UNIQUE `(member_id, attendance_date)`. FK index on `member_id`. Index `check_in_at`/`check_out_at` only if queried (pending).
+- **Primary Keys:** `attendance_sessions.session_id`, `attendance.attendance_id` (`INTEGER GENERATED BY DEFAULT AS IDENTITY`).
+- **Foreign Keys:**
+  - `attendance_sessions.created_by` → `users(user_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `attendance.member_id` → `members(member_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `attendance.session_id` → `attendance_sessions(session_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `attendance.marked_by` → `users(user_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
 
-## 12. Business rules
-**No confirmed attendance business rules.** Only task-stated requirements + confirmed global rules (BR-01 individual login; member-team/section facts). **Not invented:** location/GPS, check-out, notes, status values, who-can-record, session rules. Everything unconfirmed is pending. No confirmed project rule is created/changed.
+---
 
-## 13. Example use cases
-- Record a member's `Present`/`Absent`-style status for `attendance_date` **[status value pending]**; reject a duplicate for same member + date; review attendance history; query by member/date. Concrete status strings are **not** asserted.
+## 8. Relationships and Cardinalities
 
-## 14. Validation requirements
-- `member_id` must reference existing `members` **[pending parent]**; `attendance_date` valid; status required; no duplicate (member,date); check-out ≥ check-in; appropriate types; FK type compatibility; history preserved (no destructive update); SQL valid PostgreSQL; order respects dependency; ERD matches SQL.
+- `users` **1:N** `attendance_sessions` (one user creates many attendance sessions).
+- `attendance_sessions` **1:N** `attendance` (one session has many member attendance rows).
+- `members` **1:N** `attendance` (one member has many attendance records across sessions).
+- `users` **1:N** `attendance.marked_by` (one authorized user marks many attendance rows).
+- Net relationship between `members` and `attendance_sessions` is **M:N**, resolved by `attendance` with `UNIQUE (member_id, session_id)`.
 
-## 15. Dependencies on other modules
-- **Member 1:** PK approval; integration; naming; `members` parent resolution; central `schema.prisma` (not touched); migrations (not created).
-- **Member 2:** `members`/`users` + `member_id` finalization; member-team/section links.
-- **Member 3:** none required for this table.
-- **Member 4 (own):** separate from `leave_requests` + `meeting_attendees`.
+---
 
-## 16. Pending decisions
-- [ ] Approved attendance business rules; `attendance_status` enumeration; session modeling; duplicate-rule wording.
-- [ ] check-out required?; notes required?; location/GPS? (not assumed).
-- [ ] who can record/view attendance; exact role strings; `recorded_by`/`marked_by` column need.
-- [ ] `members` vs confirmed "student" table name + `member_id` PK; PK official approval; `ON DELETE` policy; `updated_at`; `created_at` naming.
-- [ ] Prisma model integration (not applied); final DB review.
+## 9. Constraints and Indexes
 
-*See `database/database-scripts/member4-tables.sql`. Confirmed vs. proposed vs. pending are explicitly separated; nothing invented.*
+### Constraints
+- `uq_attendance_member_session`: `UNIQUE (member_id, session_id)` on `attendance` — prevents duplicate attendance for the same member and session.
+- `chk_attendance_status`: `CHECK (attendance_status IN ('Present', 'Absent', 'Late', 'On Leave'))` on `attendance`.
+- `chk_attendance_checkout`: `CHECK (check_out_at IS NULL OR check_in_at IS NULL OR check_out_at >= check_in_at)` on `attendance`.
+- `chk_attendance_session_times`: `CHECK (end_time IS NULL OR start_time IS NULL OR end_time >= start_time)` on `attendance_sessions`.
+
+### Indexes
+- `idx_attendance_sessions_date` on `attendance_sessions(session_date)`
+- `idx_attendance_sessions_created_by` on `attendance_sessions(created_by)`
+- `idx_attendance_sessions_type` on `attendance_sessions(session_type)`
+- `idx_attendance_session_id` on `attendance(session_id)`
+- `idx_attendance_status` on `attendance(attendance_status)`
+- `idx_attendance_marked_by` on `attendance(marked_by)`
+- `idx_attendance_marked_at` on `attendance(marked_at)`
+- (`uq_attendance_member_session` automatically provides an index with `member_id` as leading column.)
+
+---
+
+## 10. Prisma-Compatible Model Definitions
+
+```prisma
+model AttendanceSession {
+  session_id   Int       @id @default(autoincrement())
+  session_title String   @db.VarChar(255)
+  session_date DateTime  @db.Date
+  start_time   DateTime? @db.Time
+  end_time     DateTime? @db.Time
+  session_type String?   @db.VarChar(50)
+  location     String?   @db.VarChar(255)
+  description  String?
+  created_by   Int
+  created_at   DateTime  @default(now()) @db.Timestamptz
+
+  attendance   Attendance[]
+
+  @@index([session_date])
+  @@index([created_by])
+  @@index([session_type])
+  @@map("attendance_sessions")
+}
+
+model Attendance {
+  attendance_id     Int       @id @default(autoincrement())
+  member_id         Int
+  session_id        Int
+  attendance_status String    @db.VarChar(50)
+  marked_at         DateTime  @default(now()) @db.Timestamptz
+  marked_by         Int
+  check_in_at       DateTime? @db.Timestamptz
+  check_out_at      DateTime? @db.Timestamptz
+  notes             String?
+  created_at        DateTime  @default(now()) @db.Timestamptz
+
+  session AttendanceSession @relation(fields: [session_id], references: [session_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([member_id, session_id])
+  @@index([session_id])
+  @@index([attendance_status])
+  @@index([marked_by])
+  @@index([marked_at])
+  @@map("attendance")
+}
+```
+
+---
+
+## 11. Sample Data and Test Scenarios
+
+### Sample Data (Conceptual)
+- `attendance_sessions`: `(session_id=1, session_title='Weekly Club Standup', session_date='2026-12-04', start_time='09:00', end_time='10:00', session_type='daily', created_by=1)`
+- `attendance`: `(attendance_id=1, member_id=1, session_id=1, attendance_status='Present', marked_by=1)`
+
+### Test Scenarios
+1. **Create session & mark attendance:** Create an `attendance_sessions` row and mark a member `'Present'`, `'Absent'`, `'Late'`, and `'On Leave'` across separate sessions.
+2. **Duplicate prevention:** Attempt to insert a second `attendance` row for the same `(member_id, session_id)` → must fail on `uq_attendance_member_session`.
+3. **Invalid status rejection:** Attempt to insert `attendance_status = 'Excused'` → must fail on `chk_attendance_status`.
+4. **Invalid session time window:** Attempt to insert `attendance_sessions` where `end_time < start_time` → must fail on `chk_attendance_session_times`.
+5. **Invalid checkout timestamp:** Attempt to insert `attendance` where `check_out_at < check_in_at` → must fail on `chk_attendance_checkout`.
+6. **History query:** Query a member's attendance across multiple `attendance_sessions` ordered by `session_date DESC`.
+
+*(See `database/database-scripts/member4-test-setup.sql` for the executable transactional test harness.)*

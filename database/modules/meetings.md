@@ -2,93 +2,255 @@
 
 **Member 4 – Attendance Management and Club Activities**
 **Technology:** PostgreSQL + Prisma ORM (Node.js + TypeScript)
-**Status:** Proposed Member-4 design, **pending team confirmation and Member 1 integration review**. No confirmed project business rules exist for this module; **nothing is invented**; nothing applied to `schema.prisma`; no migrations; SQL not executed.
+**Status:** Complete Member-4 design proposal, **pending Member 1 integration review into central `prisma/schema.prisma`**. No changes made to `frontend/`, `backend/`, or central `schema.prisma`; no migrations generated.
 
-## 1. Module overview
+---
 
-Meeting Management schedules meetings, stores participants, attendance, minutes, and action items. Tables: `meetings`, `meeting_attendees`, `meeting_minutes`, `meeting_action_items`. DDL in `database/database-scripts/member4-tables.sql`; ERD in `database/database-diagrams/activities-erd.md`. Distinct from member `attendance` (`attendance.md`). Optional `meeting_minutes`/`meeting_action_items` included because requirements say **store meeting minutes + track action items**; `meeting_action_items` **if supported** — no extra unsupported tables.
+## 1. Module Overview
+
+Meeting Management handles club meeting scheduling, participant attendance tracking, meeting minutes, and follow-up action items across four tables:
+
+1. **`meetings`** — scheduled club/project/team meetings.
+2. **`meeting_attendance`** — meeting participants and their attendance status per meeting.
+3. **`meeting_minutes`** — official 1:1 notes/minutes recorded for a meeting.
+4. **`action_items`** — follow-up tasks/items assigned during a meeting and tracked to completion.
+
+Related DDL: `database/database-scripts/member4-tables.sql`
+Prisma Proposal: `database/modules/member4-prisma-proposal.prisma`
+ER Diagram: `database/database-diagrams/activities-erd.md`
+
+---
 
 ## 2. Purpose
 
-Schedule meetings; record participants; maintain meeting attendance; store minutes; track action items. `meeting_attendees` prevents duplicate participants; 1:1 minutes; action items per meeting. **No chat/rooms/attachments.**
+- Schedule meetings with date, time window, physical location or online meeting link, and status.
+- Record meeting participants and maintain meeting-level attendance separately from daily session `attendance`.
+- Prevent duplicate participant rows for the same meeting (`UNIQUE (meeting_id, member_id)`).
+- Store one official `meeting_minutes` record per meeting (`UNIQUE (meeting_id)`).
+- Track `action_items` raised in meetings with assignees, due dates, and completion status.
 
-## 3. Functional requirements
+---
 
-- `meetings`: meeting id, title, description, meeting date, start time, end time, location **or** meeting link, created by, meeting status, created timestamp. **[status enum pending; location/link pending]**
-- A meeting may have **multiple participants**; a member may participate in **multiple meetings** (`meeting_attendees` M:N).
-- **Prevent duplicate participant entries** for same meeting (UNIQUE/PK `(meeting_id, member_id)`).
-- Store meeting attendance where required **[`attendance_status` nullable; value set pending; meeting attendance separate from `attendance`]**.
-- Store meeting minutes (`meeting_minutes`, 1:1). **Track action items** (`meeting_action_items`). **[`meeting_action_items` if supported; no invented fields beyond minimal]**
-- `end_time >= start_time` when present.
-- No unsupported entities.
+## 3. Functional Requirements
 
-## 4. Actors and permissions
-- **created_by → users** (who created; role enforcement app-level; pending).
-- Participants `member_id → members`. **Who can create/edit meetings, mark attendance, write minutes, assign action items** = **pending**; not invented. Confirmed roles exist but no meeting-specific permission rule.
+- Schedule meetings with title, description, date, start time, optional end time (`>= start_time`), location and/or meeting link, creator (`created_by`), and status.
+- Record participants and attendance in `meeting_attendance`, enforcing one record per `(meeting_id, member_id)`.
+- Record meeting minutes in `meeting_minutes` (1:1 with `meetings`).
+- Track action items in `action_items` linked to a meeting and optionally assigned to a member (`assigned_to_member_id`).
 
-## 5. Entity descriptions
-- **`meetings`** (PK `meeting_id`).
-- **`meeting_attendees`** join (`meeting_id`,`member_id`,`attendance_status`; surrogate `meeting_attendee_id` + UNIQUE).
-- **`meeting_minutes`** (PK `minutes_id`; UNIQUE `meeting_id` → 1:1).
-- **`meeting_action_items`** (PK `action_item_id`; FK `meeting_id`; optional `assigned_to_member_id → members`; `due_date`; `status`). *(Parents pending.)*
+---
 
-## 6. Complete table definitions
+## 4. Actors and Permissions
 
-### `meetings`
-| Column | Type | Null | Default |
-|---|---|---|---|
-| `meeting_id` INTEGER identity | PK (proposal) | NOT NULL | identity |
-| `meeting_title` VARCHAR(255) | NOT NULL | — |
-| `description` TEXT | NULL | — |
-| `meeting_date` DATE | NOT NULL | — |
-| `start_time` TIME | NOT NULL | — |
-| `end_time` TIME | NULL | — |
-| `location` VARCHAR(255) | NULL | — |
-| `meeting_link` VARCHAR(2048) | NULL | — |
-| `created_by` INTEGER → `users.user_id` (pending) | NOT NULL | — |
-| `meeting_status` VARCHAR(50) | NOT NULL (enum pending) | — |
-| `created_at` TIMESTAMPTZ | NOT NULL | `now()` |
+- **Meeting Organizer / Authorized User (`created_by -> users.user_id`):** schedules meetings, records minutes, marks meeting attendance (`marked_by`), and creates action items.
+- **Participants (`member_id -> members.member_id`):** attend meetings (`meeting_attendance`) and may be assigned `action_items` (`assigned_to_member_id`).
 
-### `meeting_attendees`
-`meeting_attendee_id` INTEGER identity PK; `meeting_id` INTEGER NOT NULL → `meetings` `ON DELETE CASCADE ON UPDATE CASCADE`; `member_id` INTEGER NOT NULL → `members` `ON DELETE RESTRICT ON UPDATE CASCADE`; `attendance_status` VARCHAR(50) NULL (pending); **UNIQUE(meeting_id, member_id)**.
+---
 
-### `meeting_minutes`
-`minutes_id` INTEGER identity PK; `meeting_id` INTEGER NOT NULL UNIQUE → `meetings` CASCADE; `content` TEXT NOT NULL; `created_by` INTEGER NULL → `users` SET NULL; `created_at` TIMESTAMPTZ NOT NULL `now()`.
+## 5. Entity Descriptions
 
-### `meeting_action_items`
-`action_item_id` INTEGER identity PK; `meeting_id` INTEGER NOT NULL → `meetings` CASCADE; `description` TEXT NOT NULL; `assigned_to_member_id` INTEGER NULL → `members` SET NULL (pending); `due_date` DATE NULL; `status` VARCHAR(50) NOT NULL (enum pending); `created_at` TIMESTAMPTZ NOT NULL `now()`.
+- **`meetings`** — meeting header record. PK: `meeting_id`. FK: `created_by -> users(user_id)`.
+- **`meeting_attendance`** — M:N junction between `meetings` and `members` recording participation and attendance status. PK: `meeting_attendance_id`. FKs: `meeting_id`, `member_id`, `marked_by`.
+- **`meeting_minutes`** — 1:1 minutes record for a meeting. PK: `minutes_id`. FKs: `meeting_id` (UNIQUE), `created_by`.
+- **`action_items`** — action items generated from a meeting. PK: `action_item_id`. FKs: `meeting_id`, `assigned_to_member_id`, `created_by`.
 
-## 7. Column descriptions and data types
-PostgreSQL-compatible (VARCHAR/TEXT/DATE/TIME/TIMESTAMPTZ/INTEGER/BOOLEAN). No invented value lists (pending). Prisma-compatible conceptually; `schema.prisma` not modified.
+---
 
-## 8. PK and FK details
-- PKs: `meeting_id`,`meeting_attendee_id`,`minutes_id`,`action_item_id` INTEGER identity (proposal, pending); `meeting_minutes.meeting_id` UNIQUE.
-- FKs (INTEGER-compatible): `meeting_attendees.meeting_id→meetings` CASCADE; `meeting_attendees.member_id→members` RESTRICT; `meeting_minutes.meeting_id→meetings` CASCADE; `meeting_minutes.created_by→users` SET NULL; `meeting_action_items.meeting_id→meetings` CASCADE; `meeting_action_items.assigned_to_member_id→members` SET NULL; `meetings.created_by→users` RESTRICT. Parents `members`/`users` pending; not created.
+## 6. Complete Table Definitions
 
-## 9. Relationships and cardinalities
-- `meetings` **1:N** `meeting_attendees`; `members` **1:N** `meeting_attendees`; combined **M:N** meeting↔member; no duplicates.
-- `meetings` **1:1** `meeting_minutes`.
-- `meetings` **1:N** `meeting_action_items`; `members` **1:N** `meeting_action_items.assigned_to_member_id` (nullable).
-- `users` **1:N** `meetings.created_by` (+ minutes/action `created_by`).
-- meeting attendance ≠ member `attendance`.
+### 6.1 `meetings`
 
-## 10. Constraints
-- PKs/FKs; **NOT NULL** required cols; **UNIQUE(meeting_id,member_id)**; **UNIQUE meeting_minutes.meeting_id**; **CHECK chk_meeting_times end>=start**; **DEFAULT** `created_at=now()`. No invented value CHECKs.
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `meeting_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `meeting_title` | `VARCHAR(255)` | Meeting title | NOT NULL | — |
+| `description` | `TEXT` | Agenda or meeting description | NULL | — |
+| `meeting_date` | `DATE` | Scheduled date | NOT NULL | — |
+| `start_time` | `TIME` | Start time | NOT NULL | — |
+| `end_time` | `TIME` | End time (`>= start_time`) | NULL | — |
+| `location` | `VARCHAR(255)` | Physical location | NULL | — |
+| `meeting_link` | `VARCHAR(2048)` | Online meeting URL | NULL | — |
+| `created_by` | `INTEGER` | FK → `users(user_id)` | NOT NULL | — |
+| `meeting_status` | `VARCHAR(50)` | Status (e.g., `scheduled`, `completed`, `cancelled`) | NOT NULL | `'scheduled'` |
+| `created_at` | `TIMESTAMPTZ` | Creation timestamp | NOT NULL | `now()` |
 
-## 11. Indexing recommendations
-`meetings`: `meeting_date`,`created_by`,`meeting_status`. `meeting_attendees`: `meeting_id`,`member_id`,UNIQUE. `meeting_minutes`: UNIQUE `meeting_id`,`created_by`. `meeting_action_items`: `meeting_id`,`assigned_to_member_id`,`status`,`due_date`. FK indexes.
+### 6.2 `meeting_attendance`
 
-## 12. Business rules
-**No confirmed meeting business rules.** Task requirements only + confirmed globals. **Not invented:** status values, who can create/edit, attendance value set, action-item fields, `meeting_action_items` final inclusion. Pending.
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `meeting_attendance_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `meeting_id` | `INTEGER` | FK → `meetings(meeting_id)` | NOT NULL | — |
+| `member_id` | `INTEGER` | FK → `members(member_id)` | NOT NULL | — |
+| `attendance_status` | `VARCHAR(50)` | Participant attendance status (e.g., `Present`, `Absent`, `Late`, `Excused`) | NULL | — |
+| `marked_at` | `TIMESTAMPTZ` | Timestamp when attendance was marked | NULL | — |
+| `marked_by` | `INTEGER` | FK → `users(user_id)` | NULL | — |
+| `notes` | `TEXT` | Optional participant notes | NULL | — |
 
-## 13. Example use cases
-Schedule meeting; add members (no dup); mark attendance; record 1:1 minutes; create action items assigned to a member with due date/status. Concrete strings pending.
+### 6.3 `meeting_minutes`
 
-## 14. Validation requirements
-PK/FK valid; no duplicate attendee; no duplicate minutes per meeting; `end_time>=start_time`; required NOT NULL; FK compatibility; SQL valid; order respects dependency; ERD matches SQL; no invented entities/rules.
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `minutes_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `meeting_id` | `INTEGER` | FK → `meetings(meeting_id)` (**UNIQUE**, 1:1) | NOT NULL | — |
+| `content` | `TEXT` | Full meeting minutes text | NOT NULL | — |
+| `created_by` | `INTEGER` | FK → `users(user_id)` | NULL | — |
+| `created_at` | `TIMESTAMPTZ` | Creation timestamp | NOT NULL | `now()` |
+| `updated_at` | `TIMESTAMPTZ` | Last update timestamp | NULL | — |
 
-## 15. Dependencies on other modules
-**Member 1:** PK; naming; integration; migrations; schema. **Member 2:** `members`,`users`. **Member 3:** none. **Member 4:** `documents` (meeting-referenced docs) separate; `notifications` separate.
+### 6.4 `action_items`
 
-## 16. Pending decisions
-- [ ] meeting_status enum; attendance_status enum; `meeting_action_items` final inclusion + fields; `assigned_to_member_id`; action-item status; due_date; location vs meeting_link; `created_by` role; `meeting_title` naming; PK approval.
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `action_item_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `meeting_id` | `INTEGER` | FK → `meetings(meeting_id)` | NOT NULL | — |
+| `title` | `VARCHAR(255)` | Optional short summary title | NULL | — |
+| `description` | `TEXT` | Action item details | NOT NULL | — |
+| `assigned_to_member_id` | `INTEGER` | FK → `members(member_id)` | NULL | — |
+| `due_date` | `DATE` | Target completion date | NULL | — |
+| `status` | `VARCHAR(50)` | Status (e.g., `open`, `in_progress`, `completed`, `cancelled`) | NOT NULL | `'open'` |
+| `created_by` | `INTEGER` | FK → `users(user_id)` | NULL | — |
+| `created_at` | `TIMESTAMPTZ` | Creation timestamp | NOT NULL | `now()` |
+| `updated_at` | `TIMESTAMPTZ` | Last update timestamp | NULL | — |
+
+---
+
+## 7. Primary Key and Foreign Key Details
+
+- **PKs:** `meeting_id`, `meeting_attendance_id`, `minutes_id`, `action_item_id` (`INTEGER GENERATED BY DEFAULT AS IDENTITY`).
+- **FKs:**
+  - `meetings.created_by` → `users(user_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `meeting_attendance.meeting_id` → `meetings(meeting_id)` (`ON DELETE CASCADE ON UPDATE CASCADE`)
+  - `meeting_attendance.member_id` → `members(member_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `meeting_attendance.marked_by` → `users(user_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
+  - `meeting_minutes.meeting_id` → `meetings(meeting_id)` (`ON DELETE CASCADE ON UPDATE CASCADE`)
+  - `meeting_minutes.created_by` → `users(user_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
+  - `action_items.meeting_id` → `meetings(meeting_id)` (`ON DELETE CASCADE ON UPDATE CASCADE`)
+  - `action_items.assigned_to_member_id` → `members(member_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
+  - `action_items.created_by` → `users(user_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
+
+---
+
+## 8. Relationships and Cardinalities
+
+- `users` **1:N** `meetings` (`created_by`)
+- `meetings` **1:N** `meeting_attendance`; `members` **1:N** `meeting_attendance` (**M:N** between `meetings` and `members`)
+- `meetings` **1:1** `meeting_minutes` (via `UNIQUE (meeting_id)`)
+- `meetings` **1:N** `action_items`
+- `members` **1:N** `action_items` (`assigned_to_member_id`, optional)
+- `meetings` **1:N** `documents` (`documents.meeting_id`, see `documents.md`)
+
+---
+
+## 9. Constraints and Indexes
+
+### Constraints
+- `chk_meeting_times`: `CHECK (end_time IS NULL OR end_time >= start_time)` on `meetings`.
+- `uq_meeting_attendance_member`: `UNIQUE (meeting_id, member_id)` on `meeting_attendance`.
+- `UNIQUE (meeting_id)` on `meeting_minutes`.
+
+### Indexes
+- `meetings`: `idx_meetings_date`, `idx_meetings_created_by`, `idx_meetings_status`
+- `meeting_attendance`: `idx_meeting_attendance_member`, `idx_meeting_attendance_status` (plus leading `meeting_id` from `uq_meeting_attendance_member`)
+- `meeting_minutes`: `idx_meeting_minutes_created_by` (plus unique `meeting_id`)
+- `action_items`: `idx_action_items_meeting`, `idx_action_items_assigned`, `idx_action_items_status`, `idx_action_items_due_date`
+
+---
+
+## 10. Prisma-Compatible Model Definitions
+
+```prisma
+model Meeting {
+  meeting_id     Int       @id @default(autoincrement())
+  meeting_title  String    @db.VarChar(255)
+  description    String?
+  meeting_date   DateTime  @db.Date
+  start_time     DateTime  @db.Time
+  end_time       DateTime? @db.Time
+  location       String?   @db.VarChar(255)
+  meeting_link   String?   @db.VarChar(2048)
+  created_by     Int
+  meeting_status String    @default("scheduled") @db.VarChar(50)
+  created_at     DateTime  @default(now()) @db.Timestamptz
+
+  meeting_attendance MeetingAttendance[]
+  meeting_minutes    MeetingMinutes?
+  action_items       ActionItem[]
+  documents          Document[]
+
+  @@index([meeting_date])
+  @@index([created_by])
+  @@index([meeting_status])
+  @@map("meetings")
+}
+
+model MeetingAttendance {
+  meeting_attendance_id Int       @id @default(autoincrement())
+  meeting_id            Int
+  member_id             Int
+  attendance_status     String?   @db.VarChar(50)
+  marked_at             DateTime? @db.Timestamptz
+  marked_by             Int?
+  notes                 String?
+
+  meeting Meeting @relation(fields: [meeting_id], references: [meeting_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([meeting_id, member_id])
+  @@index([member_id])
+  @@index([attendance_status])
+  @@map("meeting_attendance")
+}
+
+model MeetingMinutes {
+  minutes_id Int       @id @default(autoincrement())
+  meeting_id Int       @unique
+  content    String
+  created_by Int?
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime? @updatedAt @db.Timestamptz
+
+  meeting Meeting @relation(fields: [meeting_id], references: [meeting_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([created_by])
+  @@map("meeting_minutes")
+}
+
+model ActionItem {
+  action_item_id        Int       @id @default(autoincrement())
+  meeting_id            Int
+  title                 String?   @db.VarChar(255)
+  description           String
+  assigned_to_member_id Int?
+  due_date              DateTime? @db.Date
+  status                String    @default("open") @db.VarChar(50)
+  created_by            Int?
+  created_at            DateTime  @default(now()) @db.Timestamptz
+  updated_at            DateTime? @updatedAt @db.Timestamptz
+
+  meeting Meeting @relation(fields: [meeting_id], references: [meeting_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([meeting_id])
+  @@index([assigned_to_member_id])
+  @@index([status])
+  @@index([due_date])
+  @@map("action_items")
+}
+```
+
+---
+
+## 11. Sample Data and Test Scenarios
+
+### Sample Data (Conceptual)
+- `meetings`: `(meeting_id=1, meeting_title='Database Schema Sync', meeting_date='2026-12-04', start_time='10:00', end_time='11:00', location='Room 204', created_by=1, meeting_status='scheduled')`
+- `meeting_attendance`: `(meeting_id=1, member_id=1, attendance_status='Present', marked_by=1)`
+- `meeting_minutes`: `(meeting_id=1, content='Approved Member 4 table list and FK targets.', created_by=1)`
+- `action_items`: `(meeting_id=1, title='Finalize ERDs', description='Verify Mermaid diagrams match DDL', assigned_to_member_id=1, due_date='2026-12-06', status='open')`
+
+### Test Scenarios
+1. **Schedule meeting & record participants:** Insert a `meetings` row and link participants in `meeting_attendance`.
+2. **Duplicate participant check:** Insert same `(meeting_id, member_id)` twice into `meeting_attendance` → fails on `uq_meeting_attendance_member`.
+3. **1:1 minutes enforcement:** Insert a second `meeting_minutes` row for the same `meeting_id` → fails on `UNIQUE (meeting_id)`.
+4. **Invalid meeting times:** Insert `end_time < start_time` → fails on `chk_meeting_times`.
+5. **Track action items:** Insert multiple `action_items` per meeting and query open items assigned to a specific member.
+
+*(See `database/database-scripts/member4-test-setup.sql` for the executable transactional test harness.)*

@@ -1,88 +1,152 @@
 # Document Management Module
 
-**Member 4 - Attendance Management and Club Activities**
+**Member 4 – Attendance Management and Club Activities**
 **Technology:** PostgreSQL + Prisma ORM (Node.js + TypeScript)
-**Status:** Proposed Member-4 design, **pending team confirmation and Member 1 integration review**. No confirmed business rules beyond noted; **nothing is invented**; nothing applied to `schema.prisma`; no migrations; SQL not executed.
+**Status:** Complete Member-4 design proposal, **pending Member 1 integration review into central `prisma/schema.prisma`**. No changes made to `frontend/`, `backend/`, or central `schema.prisma`; no migrations generated.
 
-## 1. Module overview
+---
 
-Document Management stores metadata for uploaded files (not the binary blobs by default). Core table `documents`. DDL in `database/database-scripts/member4-tables.sql`; ERD in `database/database-diagrams/activities-erd.md`. This module covers **general club documents and project-related documents**; it is **not** task-submission evidence.
+## 1. Module Overview
+
+Document Management stores metadata for general club documents as well as project-related and meeting-related documents in the `documents` table. It is **explicitly kept separate from task submission evidence** (owned by Member 3 in `submissions` / `submission_files`).
+
+Related DDL: `database/database-scripts/member4-tables.sql`
+Prisma Proposal: `database/modules/member4-prisma-proposal.prisma`
+ER Diagram: `database/database-diagrams/activities-erd.md`
+
+---
 
 ## 2. Purpose
 
-Record document id, title, description, file name, file URL/storage reference, file type, uploader, related project (where applicable), related member (where applicable), document status (if required), upload timestamp. Identify owner/uploader; support **project-related document uploads**; define project/member association; identify access permissions; avoid unnecessary duplicate records. **Not assume every document links to both project and member.**
+- Store document title, description, file location (storage path or URL), file metadata, uploader (`uploaded_by`), upload date, and optional references to a project (`project_id`), meeting (`meeting_id`), or member (`member_id`).
+- Support confirmed rule **BR-18**: students can upload project-related documents.
+- Support attaching documents to meetings (agendas, handouts, presentations) via `meeting_id`.
+- Keep general club documents separate from Member 3 task submission evidence (`submissions` / `submission_files`).
 
-## Member 3 check (submission design) — performed
+---
 
-Inspected **Member 3 `database/modules/submissions.md`** + `progress.md` + `tasks.md` + `projects.md` (read-only). Findings:
-- Member 3 **submissions** = **student-submitted daily work updates**; confirmed BR-10..12; **one daily update per student per task per day; cannot be edited after submission**; review/approval by Admin/Project Manager/Team Leader. **Not a file store.**
-- **No `submission_files` table exists** in Member 3's current docs; exact submission-file model is **pending**; Member 3 itself flags *"clarify whether student-uploaded documents are separate from daily updates"* and `submissions` vs `progress` naming.
-- Therefore I **do not duplicate submission files or task attachments**; I do **not** create or assume `submission_files`; my `documents` does not recreate Member-3 tables. (No claim `submission_files` exists.)
+## 3. Separation from Task Submission Evidence (Member 3 Check)
 
-### Distinction: general project documents vs. task submission files
-- **This module `documents`:** general club documents + **project-related documents** uploaded by students (**confirmed BR-18**); optional `project_id` (Member 3); optional `member_id`; storage metadata; **not required** to be tied to a task; **not** a daily-work-update record.
-- **Task submission evidence / daily work updates (Member 3):** `submissions` (daily updates) + any task submission-file storage **owned by Member 3** (pending; **not created here**); **separate** from `documents`. Whether a student document may also serve as submission evidence, or shared references are allowed, is a **pending** Member-1/Member-3 integration decision; I do not merge schemas.
-- **Confirmed globals remain:** BR-10..12 (daily updates immutable) + BR-18 (students upload project-related documents). No new rule invented.
+- **Member 4 `documents`:** General club documents, project-related documents (`project_id`), and meeting-related documents (`meeting_id`). Not tied to a specific task or daily work update.
+- **Member 3 `submissions` / `submission_files`:** Student daily work updates and task-specific submission evidence (one daily update per student per task per day, immutable after submission). Not duplicated or replaced here.
 
-## 3. Functional requirements
+---
 
-- `documents`: id, title, description, file name, file URL or storage reference, file type, uploaded by, related project (nullable), related member (nullable), upload date, status (if required).
-- **Confirmed BR-18:** **Students can upload project-related documents.** **[student-uploader model pending; `uploaded_by`→users/members pending]**
-- project linkage `project_id→projects` (Member 3; nullable); member linkage `member_id→members` (nullable); **not both required**.
-- Access permissions **pending** (app-level + Member 1); **not invented**.
-- No duplicate rule invented; PK prevents duplicates; storage backend pending; no binary blob column by default; **no duplication of Member-3 submission files/task attachments**.
-- No unsupported fields.
+## 4. Functional Requirements
 
-## 4. Actors and permissions
-- **uploaded_by→users**: owner/uploader. Confirmed students can upload project-related documents; exact uploader reference + permissions **pending**. **No invented access model.** `document_status` optional pending. Access to submission evidence is **Member 3**, not here.
+- Store document title (`title`), description (`description`), file location (`file_location`), file name (`file_name`), file type (`file_type`), uploader (`uploaded_by`), and upload timestamp (`upload_date`).
+- Support optional `project_id` (`projects.project_id`), optional `meeting_id` (`meetings.meeting_id`), and optional `member_id` (`members.member_id`) where applicable.
+- Allow general club documents where `project_id`, `meeting_id`, and `member_id` are all `NULL`.
 
-## 5. Entity descriptions
-- **`documents`** (PK `document_id`; nullable `project_id→projects`, `member_id→members`, `document_status`; `uploaded_by→users` NOT NULL). *(Parents pending; not created.)*
+---
 
-## 6. Complete table definitions
+## 5. Actors and Permissions
+
+- **Uploader (`uploaded_by -> users.user_id`):** Any authorized club user (including Students for project documents per BR-18, and Admin/PM/Team Leader for club and meeting documents).
+- **Access Control:** Enforced at the application layer per role/project/meeting scope.
+
+---
+
+## 6. Complete Table Definition
 
 ### `documents`
-| Column | Type | Null | Default |
-|---|---|---|---|
-| `document_id` INTEGER identity | PK (proposal) | NOT NULL | identity |
-| `title` VARCHAR(255) | NOT NULL | - |
-| `description` TEXT | NULL | - |
-| `file_name` VARCHAR(255) | NOT NULL | - |
-| `file_url` VARCHAR(2048) | NOT NULL (URL or storage ref; storage pending) | - |
-| `file_type` VARCHAR(100) | NULL | - |
-| `uploaded_by` INTEGER -> `users.user_id` (pending) | NOT NULL | - |
-| `project_id` INTEGER -> `projects.project_id` (Member 3; pending) | NULL | - |
-| `member_id` INTEGER -> `members.member_id` (pending) | NULL | - |
-| `document_status` VARCHAR(50) | NULL (if required; enum pending) | - |
-| `upload_date` TIMESTAMPTZ | NOT NULL | `now()` |
 
-## 7. Column descriptions and data types
-PostgreSQL-compatible. `file_url` holds URL/storage reference, **not** blob. No invented enums. Prisma-compatible conceptually; `schema.prisma` not modified. See `member4-tables.sql`.
+| Column | PostgreSQL Type | Description | Null | Default |
+|---|---|---|---|---|
+| `document_id` | `INTEGER` (`GENERATED BY DEFAULT AS IDENTITY`) | Primary key | NOT NULL | identity |
+| `title` | `VARCHAR(255)` | Document title | NOT NULL | — |
+| `description` | `TEXT` | Document description | NULL | — |
+| `file_name` | `VARCHAR(255)` | Original or display filename | NOT NULL | — |
+| `file_location` | `VARCHAR(2048)` | Storage URL or file path reference | NOT NULL | — |
+| `file_type` | `VARCHAR(100)` | MIME type or file extension | NULL | — |
+| `uploaded_by` | `INTEGER` | FK → `users(user_id)` | NOT NULL | — |
+| `project_id` | `INTEGER` | FK → `projects(project_id)` (where applicable) | NULL | — |
+| `meeting_id` | `INTEGER` | FK → `meetings(meeting_id)` (where applicable) | NULL | — |
+| `member_id` | `INTEGER` | FK → `members(member_id)` (where applicable) | NULL | — |
+| `document_status` | `VARCHAR(50)` | Optional status (e.g., `active`, `archived`) | NULL | — |
+| `upload_date` | `TIMESTAMPTZ` | Upload timestamp | NOT NULL | `now()` |
 
-## 8. PK and FK details
-- PK `document_id` INTEGER identity (proposal, pending).
-- FKs INTEGER-compatible: `uploaded_by→users` `ON DELETE RESTRICT ON UPDATE CASCADE`; `project_id→projects` `ON DELETE SET NULL ON UPDATE CASCADE`; `member_id→members` `ON DELETE SET NULL ON UPDATE CASCADE`. Parents `users`(M2),`members`(M2),`projects`(M3) **pending**; **not created**; nothing invented.
+---
 
-## 9. Relationships and cardinalities
-- `users` **1:N** `documents.uploaded_by`; `projects` **1:N** `documents.project_id` (nullable; Member 3); `members` **1:N** `documents.member_id` (nullable). Project-member linkage **not** assumed. **Separate** from Member-3 `submissions` + any task submission-file table; not duplicated.
+## 7. Primary Key and Foreign Key Details
 
-## 10. Constraints
-- PK/FK; **NOT NULL:** `title`,`file_name`,`file_url`,`uploaded_by`,`upload_date`; **DEFAULT** `upload_date=now()`; **UNIQUE:** none invented; **CHECK:** none invented (status enum pending). FK `ON DELETE SET NULL` optional links; `RESTRICT` uploader.
+- **Primary Key:** `document_id` (`INTEGER GENERATED BY DEFAULT AS IDENTITY`).
+- **Foreign Keys:**
+  - `documents.uploaded_by` → `users(user_id)` (`ON DELETE RESTRICT ON UPDATE CASCADE`)
+  - `documents.project_id` → `projects(project_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
+  - `documents.meeting_id` → `meetings(meeting_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
+  - `documents.member_id` → `members(member_id)` (`ON DELETE SET NULL ON UPDATE CASCADE`)
 
-## 11. Indexing recommendations
-`idx_documents_uploaded_by`,`idx_documents_project_id`,`idx_documents_member_id`,`idx_documents_upload_date`,`idx_documents_file_type`. FK indexes. Search on title pending. No duplicate uniqueness invented.
+---
 
-## 12. Business rules
-**Only confirmed BR-18** (students can upload project-related documents) + confirmed globals; **BR-10..12 daily updates (Member 3) not merged.** **Not invented:** file-type/size limits, storage backend, access permissions, `document_status` set, `documents` vs task submission-file exactness. Pending. General club docs separate from task submission evidence.
+## 8. Relationships and Cardinalities
 
-## 13. Example use cases
-Student uploads project document with `project_id`; upload member-related doc with `member_id` only; upload general club doc with neither; list by uploader/project; pending status. Concrete strings pending. (Daily-update submission evidence → Member 3.)
+- `users` **1:N** `documents` (`uploaded_by`, mandatory)
+- `projects` **1:N** `documents` (`project_id`, optional)
+- `meetings` **1:N** `documents` (`meeting_id`, optional)
+- `members` **1:N** `documents` (`member_id`, optional)
 
-## 14. Validation requirements
-valid `uploaded_by`/`project_id`/`member_id`; required NOT NULL; FK compatibility; no invented uniqueness; SQL valid; order respects dependency; ERD matches SQL; **separate from Member-3 submissions + task submission files; no duplication.**
+---
 
-## 15. Dependencies on other modules
-**Member 1:** PK; naming; integration; schema; migrations; access-control decision. **Member 2:** `users`,`members`. **Member 3:** `projects`; **`submissions.md` checked**; clarify `documents` vs task submission files + `submission_files` (not created); `submissions` vs `progress`. **Member 4:** `meetings` refs; `activities` refs.
+## 9. Constraints and Indexes
 
-## 16. Pending decisions
-- [ ] `document_status` set; `documents` naming; `file_url` vs `storage_reference`; storage backend; file-type/size rules; access permissions; `uploaded_by`→users vs members; `project_id`/`member_id` requirement; `documents` vs task submission files separation; shared references; `title` naming; PK approval. (Member 3 submission design checked; `submission_files` pending + not created.)
+### Constraints
+- PK on `document_id`.
+- `NOT NULL` on `title`, `file_name`, `file_location`, `uploaded_by`, `upload_date`.
+- `DEFAULT now()` on `upload_date`.
+
+### Indexes
+- `idx_documents_uploaded_by` on `documents(uploaded_by)`
+- `idx_documents_project_id` on `documents(project_id)`
+- `idx_documents_meeting_id` on `documents(meeting_id)`
+- `idx_documents_member_id` on `documents(member_id)`
+- `idx_documents_upload_date` on `documents(upload_date)`
+- `idx_documents_file_type` on `documents(file_type)`
+
+---
+
+## 10. Prisma-Compatible Model Definition
+
+```prisma
+model Document {
+  document_id     Int      @id @default(autoincrement())
+  title           String   @db.VarChar(255)
+  description     String?
+  file_name       String   @db.VarChar(255)
+  file_location   String   @db.VarChar(2048)
+  file_type       String?  @db.VarChar(100)
+  uploaded_by     Int
+  project_id      Int?
+  meeting_id      Int?
+  member_id       Int?
+  document_status String?  @db.VarChar(50)
+  upload_date     DateTime @default(now()) @db.Timestamptz
+
+  meeting Meeting? @relation(fields: [meeting_id], references: [meeting_id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([uploaded_by])
+  @@index([project_id])
+  @@index([meeting_id])
+  @@index([member_id])
+  @@index([upload_date])
+  @@index([file_type])
+  @@map("documents")
+}
+```
+
+---
+
+## 11. Sample Data and Test Scenarios
+
+### Sample Data (Conceptual)
+- Club-wide document: `(title='Club Code of Conduct', file_name='conduct.pdf', file_location='/storage/club/conduct.pdf', uploaded_by=1, project_id=NULL, meeting_id=NULL)`
+- Project document: `(title='Database Architecture Spec', file_name='db-spec.pdf', file_location='/storage/projects/1/db-spec.pdf', uploaded_by=2, project_id=1, meeting_id=NULL)`
+- Meeting document: `(title='Sprint Sync Deck', file_name='sprint-sync.pdf', file_location='/storage/meetings/1/sprint-sync.pdf', uploaded_by=1, project_id=NULL, meeting_id=1)`
+
+### Test Scenarios
+1. **Upload general club document:** Insert row with `project_id = NULL`, `meeting_id = NULL`, `member_id = NULL` → succeeds.
+2. **Upload project-linked document:** Insert row with valid `project_id` → succeeds; invalid `project_id` fails FK check.
+3. **Upload meeting-linked document:** Insert row with valid `meeting_id` → succeeds; deleting meeting sets `meeting_id = NULL` (`ON DELETE SET NULL`) so document record is preserved.
+4. **Invalid uploader rejection:** Insert row with non-existent `uploaded_by` → fails FK check.
+
+*(See `database/database-scripts/member4-test-setup.sql` for the executable transactional test harness.)*

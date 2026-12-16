@@ -1,46 +1,25 @@
-
 -- ============================================================================
 -- Team Algebra - Club Tracking System
 -- Member 4 - Attendance Management and Club Activities
 -- FILE: member4-test-setup.sql
 --
--- STATUS:
---   REVIEW-ONLY TEST HARNESS.
---   NOT APPROVED FOR PRODUCTION.
---   NOT EXECUTED.
---
 -- PURPOSE:
---   Insert temporary sample records into all 11 Member-4 tables.
---   Verify the inserted records and roll back all table changes.
+--   Insert temporary sample records into all 17 Member-4 tables.
+--   Verify inserted records and whole-table invariants, then ROLLBACK.
 --
 -- DATABASE:
 --   club_tracking_member4_test ONLY.
 --
--- IMPORTANT:
---   1. Run only in the isolated Member-4 test database.
---   2. Run member4-tables.sql first.
---   3. Required parent tables must already exist:
---        members(member_id)
---        users(user_id)
---        projects(project_id)
---   4. At least one member and TWO different users are required.
---   5. Proposed status values and column definitions still require
---      confirmation against the final approved schema.
---   6. No parent tables are created or modified.
---   7. No DROP, TRUNCATE, ALTER, or DELETE operations.
---   8. All inserted table rows are rolled back.
---   9. PostgreSQL identity sequences may still advance after rollback.
--- ============================================================================
-
-
--- ============================================================================
--- STEP 1: BEGIN TRANSACTION AND VERIFY DATABASE
+-- PREREQUISITES:
+--   1. Run in isolated club_tracking_member4_test database.
+--   2. Run member4-test-parents.sql (or full parent schema) first.
+--   3. Run member4-tables.sql first.
+--   4. At least 1 member and 2 distinct users must exist.
 -- ============================================================================
 
 BEGIN;
 
--- Safety check: stop if connected to the wrong database.
-
+-- STEP 1: Verify target test database
 DO $$
 BEGIN
     IF current_database() <> 'club_tracking_member4_test' THEN
@@ -51,145 +30,138 @@ BEGIN
 END;
 $$;
 
-
--- ============================================================================
--- STEP 2: CREATE TEMPORARY TEST CONTEXT
--- ============================================================================
-
+-- STEP 2: Temporary test context
 CREATE TEMP TABLE m4_test_context (
-    test_tag TEXT NOT NULL,
-    member_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
+    test_tag       TEXT NOT NULL,
+    member_id      INTEGER NOT NULL,
+    user_id        INTEGER NOT NULL,
     second_user_id INTEGER NOT NULL,
-    meeting_id INTEGER,
-    activity_id INTEGER
+    project_id     INTEGER,
+    session_id     INTEGER,
+    meeting_id     INTEGER,
+    activity_id    INTEGER
 ) ON COMMIT DROP;
 
-
--- ============================================================================
--- STEP 3: VALIDATE PARENT RECORDS
--- ============================================================================
-
+-- STEP 3: Validate parent records
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM members) THEN
-        RAISE EXCEPTION
-            'TEST STOPPED: members table has no parent records.';
+        RAISE EXCEPTION 'TEST STOPPED: members table has no parent records.';
     END IF;
 
     IF (SELECT COUNT(*) FROM users) < 2 THEN
-        RAISE EXCEPTION
-            'TEST STOPPED: At least TWO users are required for message testing.';
-    END IF;
-
-    IF NOT EXISTS (SELECT 1 FROM projects) THEN
-        RAISE NOTICE
-            'No project records found. Document project_id will remain NULL.';
+        RAISE EXCEPTION 'TEST STOPPED: At least TWO users are required for communication testing.';
     END IF;
 END;
 $$;
-
-
--- Select one existing member and two distinct existing users.
--- A unique test tag identifies records created by this transaction.
 
 INSERT INTO m4_test_context (
     test_tag,
     member_id,
     user_id,
-    second_user_id
+    second_user_id,
+    project_id
 )
 SELECT
     'M4_TEST_' || txid_current()::TEXT || '_' || pg_backend_pid()::TEXT,
     (SELECT member_id FROM members ORDER BY member_id LIMIT 1),
     (SELECT user_id FROM users ORDER BY user_id LIMIT 1),
-    (SELECT user_id FROM users ORDER BY user_id LIMIT 1 OFFSET 1);
+    (SELECT user_id FROM users ORDER BY user_id LIMIT 1 OFFSET 1),
+    (SELECT project_id FROM projects ORDER BY project_id LIMIT 1);
 
-
--- ============================================================================
--- STEP 4: ATTENDANCE
--- ============================================================================
-
--- Use a dedicated test date.
--- Stop if the selected member already has attendance on that date.
-
-DO $$
-DECLARE
-    selected_member_id INTEGER;
-BEGIN
-    SELECT member_id
-    INTO selected_member_id
-    FROM m4_test_context;
-
-    IF EXISTS (
-        SELECT 1
-        FROM attendance
-        WHERE member_id = selected_member_id
-          AND attendance_date = DATE '2096-12-04'
-    ) THEN
-        RAISE EXCEPTION
-            'TEST STOPPED: Attendance already exists for the selected member and test date.';
-    END IF;
-END;
-$$;
-
+-- STEP 4: ATTENDANCE SESSIONS & ATTENDANCE
+WITH inserted_session AS (
+    INSERT INTO attendance_sessions (
+        session_title,
+        session_date,
+        start_time,
+        end_time,
+        session_type,
+        location,
+        description,
+        created_by
+    )
+    SELECT
+        test_tag || '_SESSION',
+        DATE '2096-12-04',
+        TIME '09:00',
+        TIME '10:00',
+        'daily',
+        'Main Lab',
+        'Sample attendance session',
+        user_id
+    FROM m4_test_context
+    RETURNING session_id, session_title
+)
+UPDATE m4_test_context
+SET session_id = inserted_session.session_id
+FROM inserted_session
+WHERE m4_test_context.test_tag || '_SESSION' = inserted_session.session_title;
 
 INSERT INTO attendance (
     member_id,
-    attendance_date,
+    session_id,
     attendance_status,
+    marked_at,
+    marked_by,
     check_in_at,
     notes
 )
 SELECT
     member_id,
-    DATE '2096-12-04',
+    session_id,
     'Present',
+    TIMESTAMPTZ '2096-12-04 09:05:00+00',
+    user_id,
     TIMESTAMPTZ '2096-12-04 09:00:00+00',
     test_tag || '_ATTENDANCE'
 FROM m4_test_context;
 
-
--- ============================================================================
--- STEP 5: LEAVE REQUEST
--- ============================================================================
-
+-- STEP 5: LEAVE REQUESTS
 INSERT INTO leave_requests (
     member_id,
     leave_type,
+    leave_reason,
     start_date,
     end_date,
-    reason,
-    approval_status
+    approval_status,
+    approved_by,
+    reviewed_at,
+    review_remarks
 )
 SELECT
     member_id,
-    'Annual',
+    'academic',
+    test_tag || '_LEAVE_REQUEST',
     DATE '2096-12-10',
     DATE '2096-12-11',
-    test_tag || '_LEAVE_REQUEST',
-    'pending'
+    'approved',
+    user_id,
+    TIMESTAMPTZ '2096-12-09 15:00:00+00',
+    'Approved for exam schedule'
 FROM m4_test_context;
 
-
--- ============================================================================
--- STEP 6: MEETING
--- ============================================================================
-
+-- STEP 6: MEETINGS, MEETING_ATTENDANCE, MEETING_MINUTES, ACTION_ITEMS
 WITH inserted_meeting AS (
     INSERT INTO meetings (
         meeting_title,
+        description,
         meeting_date,
         start_time,
+        end_time,
         location,
+        meeting_link,
         created_by,
         meeting_status
     )
     SELECT
         test_tag || '_MEETING',
+        'Database integration review',
         DATE '2096-12-04',
         TIME '10:00',
-        'Temporary test room',
+        TIME '11:00',
+        'Room 204',
+        'https://example.invalid/meet/1',
         user_id,
         'scheduled'
     FROM m4_test_context
@@ -198,25 +170,24 @@ WITH inserted_meeting AS (
 UPDATE m4_test_context
 SET meeting_id = inserted_meeting.meeting_id
 FROM inserted_meeting
-WHERE m4_test_context.test_tag || '_MEETING'
-      = inserted_meeting.meeting_title;
+WHERE m4_test_context.test_tag || '_MEETING' = inserted_meeting.meeting_title;
 
-
--- Meeting attendee
-
-INSERT INTO meeting_attendees (
+INSERT INTO meeting_attendance (
     meeting_id,
     member_id,
-    attendance_status
+    attendance_status,
+    marked_at,
+    marked_by,
+    notes
 )
 SELECT
     meeting_id,
     member_id,
-    NULL
+    'Present',
+    TIMESTAMPTZ '2096-12-04 10:02:00+00',
+    user_id,
+    'On time'
 FROM m4_test_context;
-
-
--- Meeting minutes
 
 INSERT INTO meeting_minutes (
     meeting_id,
@@ -229,104 +200,201 @@ SELECT
     user_id
 FROM m4_test_context;
 
-
--- Meeting action item
-
-INSERT INTO meeting_action_items (
+INSERT INTO action_items (
     meeting_id,
+    title,
     description,
     assigned_to_member_id,
-    status
+    due_date,
+    status,
+    created_by
 )
 SELECT
     meeting_id,
-    test_tag || '_MEETING_ACTION',
+    'Review ERD',
+    test_tag || '_ACTION_ITEM',
     member_id,
-    'open'
+    DATE '2096-12-06',
+    'open',
+    user_id
 FROM m4_test_context;
 
-
--- ============================================================================
--- STEP 7: DOCUMENT
--- ============================================================================
-
--- General club document.
--- This is not a task submission or project submission file.
--- project_id and member_id are intentionally NULL.
-
+-- STEP 7: DOCUMENTS (general club / project / meeting reference)
 INSERT INTO documents (
     title,
+    description,
     file_name,
-    file_url,
+    file_location,
+    file_type,
     uploaded_by,
     project_id,
-    member_id
+    meeting_id,
+    member_id,
+    document_status
 )
 SELECT
     test_tag || '_DOCUMENT',
-    'test.txt',
-    'https://example.invalid/test.txt',
+    'Sample meeting-linked club document',
+    'test.pdf',
+    'https://example.invalid/docs/test.pdf',
+    'application/pdf',
     user_id,
-    NULL,
-    NULL
+    project_id,
+    meeting_id,
+    member_id,
+    'active'
 FROM m4_test_context;
 
-
--- ============================================================================
--- STEP 8: NOTIFICATION
--- ============================================================================
+-- STEP 8: ANNOUNCEMENTS, NOTIFICATIONS, COMMUNICATION
+INSERT INTO announcements (
+    title,
+    content,
+    created_by,
+    target_audience,
+    project_id,
+    is_pinned,
+    announcement_status
+)
+SELECT
+    test_tag || '_ANNOUNCEMENT',
+    'Club weekly schedule announcement',
+    user_id,
+    'all',
+    project_id,
+    TRUE,
+    'published'
+FROM m4_test_context;
 
 INSERT INTO notifications (
     recipient_user_id,
     title,
     message,
     notification_type,
+    reference_type,
+    reference_id,
     is_read
 )
 SELECT
-    user_id,
+    second_user_id,
     test_tag || '_NOTIFICATION',
     'Temporary Member-4 test notification',
-    'test',
+    'meeting',
+    'meetings',
+    meeting_id,
     FALSE
 FROM m4_test_context;
 
-
--- ============================================================================
--- STEP 9: DIRECT MESSAGE
--- ============================================================================
-
--- Sender and receiver are deliberately different users.
-
-INSERT INTO messages (
+INSERT INTO communication (
     sender_id,
     receiver_id,
+    subject,
     content,
     is_read
 )
 SELECT
     user_id,
     second_user_id,
-    test_tag || '_MESSAGE',
+    'Test Subject',
+    test_tag || '_COMMUNICATION',
     FALSE
 FROM m4_test_context
 WHERE user_id <> second_user_id;
 
+-- STEP 9: SUPPORTING MODULES (FEEDBACK, ACHIEVEMENTS, AUDIT_LOGS, ANALYTICS_RECORDS, ACTIVITIES)
+INSERT INTO feedback (
+    submitted_by_user_id,
+    target_type,
+    target_id,
+    category,
+    rating,
+    comments,
+    status
+)
+SELECT
+    second_user_id,
+    'meeting',
+    meeting_id,
+    'session_quality',
+    5,
+    test_tag || '_FEEDBACK',
+    'submitted'
+FROM m4_test_context;
 
--- ============================================================================
--- STEP 10: CLUB ACTIVITY
--- ============================================================================
+INSERT INTO achievements (
+    member_id,
+    title,
+    description,
+    achievement_type,
+    awarded_by,
+    project_id
+)
+SELECT
+    member_id,
+    test_tag || '_ACHIEVEMENT',
+    'Consistent attendance milestone',
+    'badge',
+    user_id,
+    project_id
+FROM m4_test_context;
+
+INSERT INTO audit_logs (
+    actor_user_id,
+    action,
+    entity_type,
+    entity_id,
+    old_values,
+    new_values,
+    details
+)
+SELECT
+    user_id,
+    'MARK_ATTENDANCE',
+    'attendance_sessions',
+    session_id,
+    '{"status": null}'::JSONB,
+    '{"status": "Present"}'::JSONB,
+    test_tag || '_AUDIT_LOG'
+FROM m4_test_context;
+
+INSERT INTO analytics_records (
+    metric_name,
+    metric_scope,
+    scope_id,
+    period_start,
+    period_end,
+    metric_value,
+    metadata,
+    generated_by
+)
+SELECT
+    test_tag || '_METRIC',
+    'club',
+    NULL,
+    DATE '2096-12-01',
+    DATE '2096-12-31',
+    95.5000,
+    '{"present": 19, "total": 20}'::JSONB,
+    user_id
+FROM m4_test_context;
 
 WITH inserted_activity AS (
     INSERT INTO activities (
         activity_name,
+        description,
         activity_date,
+        start_time,
+        end_time,
+        location,
         created_by,
         activity_status
     )
     SELECT
         test_tag || '_ACTIVITY',
+        'Sample club workshop',
         DATE '2096-12-04',
+        TIME '14:00',
+        TIME '16:00',
+        'Auditorium',
         user_id,
         'scheduled'
     FROM m4_test_context
@@ -335,250 +403,113 @@ WITH inserted_activity AS (
 UPDATE m4_test_context
 SET activity_id = inserted_activity.activity_id
 FROM inserted_activity
-WHERE m4_test_context.test_tag || '_ACTIVITY'
-      = inserted_activity.activity_name;
-
-
--- Activity participant
+WHERE m4_test_context.test_tag || '_ACTIVITY' = inserted_activity.activity_name;
 
 INSERT INTO activity_participants (
     activity_id,
-    member_id
+    member_id,
+    participation_details
 )
 SELECT
     activity_id,
-    member_id
+    member_id,
+    'Registered participant'
 FROM m4_test_context;
 
+-- STEP 10: VERIFY TEST RECORDS (expected: 1 per table across all 17 tables)
+SELECT 'attendance_sessions' AS table_name, COUNT(*) AS test_records
+FROM attendance_sessions s JOIN m4_test_context c ON s.session_id = c.session_id
+WHERE s.session_title = c.test_tag || '_SESSION'
 
--- ============================================================================
--- STEP 11: VERIFY SPECIFIC TEST RECORDS
--- ============================================================================
+UNION ALL SELECT 'attendance', COUNT(*)
+FROM attendance a JOIN m4_test_context c ON a.session_id = c.session_id AND a.member_id = c.member_id
+WHERE a.notes = c.test_tag || '_ATTENDANCE'
 
--- These queries identify only records carrying this test's unique tag.
--- Expected count for each of the 11 tables: 1.
+UNION ALL SELECT 'leave_requests', COUNT(*)
+FROM leave_requests l JOIN m4_test_context c ON l.member_id = c.member_id
+WHERE l.leave_reason = c.test_tag || '_LEAVE_REQUEST'
 
-SELECT
-    'attendance' AS table_name,
-    COUNT(*) AS test_records
-FROM attendance a
-JOIN m4_test_context c
-  ON a.member_id = c.member_id
-WHERE a.attendance_date = DATE '2096-12-04'
-  AND a.notes = c.test_tag || '_ATTENDANCE'
-
-UNION ALL
-
-SELECT
-    'leave_requests',
-    COUNT(*)
-FROM leave_requests l
-JOIN m4_test_context c
-  ON l.member_id = c.member_id
-WHERE l.reason = c.test_tag || '_LEAVE_REQUEST'
-
-UNION ALL
-
-SELECT
-    'meetings',
-    COUNT(*)
-FROM meetings m
-JOIN m4_test_context c
-  ON m.meeting_id = c.meeting_id
+UNION ALL SELECT 'meetings', COUNT(*)
+FROM meetings m JOIN m4_test_context c ON m.meeting_id = c.meeting_id
 WHERE m.meeting_title = c.test_tag || '_MEETING'
 
-UNION ALL
+UNION ALL SELECT 'meeting_attendance', COUNT(*)
+FROM meeting_attendance ma JOIN m4_test_context c ON ma.meeting_id = c.meeting_id AND ma.member_id = c.member_id
 
-SELECT
-    'meeting_attendees',
-    COUNT(*)
-FROM meeting_attendees ma
-JOIN m4_test_context c
-  ON ma.meeting_id = c.meeting_id
- AND ma.member_id = c.member_id
-
-UNION ALL
-
-SELECT
-    'meeting_minutes',
-    COUNT(*)
-FROM meeting_minutes mm
-JOIN m4_test_context c
-  ON mm.meeting_id = c.meeting_id
+UNION ALL SELECT 'meeting_minutes', COUNT(*)
+FROM meeting_minutes mm JOIN m4_test_context c ON mm.meeting_id = c.meeting_id
 WHERE mm.content = c.test_tag || '_MEETING_MINUTES'
 
-UNION ALL
+UNION ALL SELECT 'action_items', COUNT(*)
+FROM action_items ai JOIN m4_test_context c ON ai.meeting_id = c.meeting_id
+WHERE ai.description = c.test_tag || '_ACTION_ITEM'
 
-SELECT
-    'meeting_action_items',
-    COUNT(*)
-FROM meeting_action_items mai
-JOIN m4_test_context c
-  ON mai.meeting_id = c.meeting_id
-WHERE mai.description = c.test_tag || '_MEETING_ACTION'
+UNION ALL SELECT 'documents', COUNT(*)
+FROM documents d JOIN m4_test_context c ON d.title = c.test_tag || '_DOCUMENT'
 
-UNION ALL
+UNION ALL SELECT 'announcements', COUNT(*)
+FROM announcements an JOIN m4_test_context c ON an.title = c.test_tag || '_ANNOUNCEMENT'
 
-SELECT
-    'documents',
-    COUNT(*)
-FROM documents d
-JOIN m4_test_context c
-  ON d.title = c.test_tag || '_DOCUMENT'
+UNION ALL SELECT 'notifications', COUNT(*)
+FROM notifications n JOIN m4_test_context c ON n.title = c.test_tag || '_NOTIFICATION'
 
-UNION ALL
+UNION ALL SELECT 'communication', COUNT(*)
+FROM communication msg JOIN m4_test_context c ON msg.sender_id = c.user_id AND msg.receiver_id = c.second_user_id
+WHERE msg.content = c.test_tag || '_COMMUNICATION'
 
-SELECT
-    'notifications',
-    COUNT(*)
-FROM notifications n
-JOIN m4_test_context c
-  ON n.title = c.test_tag || '_NOTIFICATION'
+UNION ALL SELECT 'feedback', COUNT(*)
+FROM feedback f JOIN m4_test_context c ON f.submitted_by_user_id = c.second_user_id
+WHERE f.comments = c.test_tag || '_FEEDBACK'
 
-UNION ALL
+UNION ALL SELECT 'achievements', COUNT(*)
+FROM achievements ach JOIN m4_test_context c ON ach.member_id = c.member_id
+WHERE ach.title = c.test_tag || '_ACHIEVEMENT'
 
-SELECT
-    'messages',
-    COUNT(*)
-FROM messages msg
-JOIN m4_test_context c
-  ON msg.sender_id = c.user_id
- AND msg.receiver_id = c.second_user_id
-WHERE msg.content = c.test_tag || '_MESSAGE'
+UNION ALL SELECT 'audit_logs', COUNT(*)
+FROM audit_logs al JOIN m4_test_context c ON al.actor_user_id = c.user_id
+WHERE al.details = c.test_tag || '_AUDIT_LOG'
 
-UNION ALL
+UNION ALL SELECT 'analytics_records', COUNT(*)
+FROM analytics_records ar JOIN m4_test_context c ON ar.metric_name = c.test_tag || '_METRIC'
 
-SELECT
-    'activities',
-    COUNT(*)
-FROM activities a
-JOIN m4_test_context c
-  ON a.activity_id = c.activity_id
+UNION ALL SELECT 'activities', COUNT(*)
+FROM activities a JOIN m4_test_context c ON a.activity_id = c.activity_id
 WHERE a.activity_name = c.test_tag || '_ACTIVITY'
 
-UNION ALL
+UNION ALL SELECT 'activity_participants', COUNT(*)
+FROM activity_participants ap JOIN m4_test_context c ON ap.activity_id = c.activity_id AND ap.member_id = c.member_id;
 
-SELECT
-    'activity_participants',
-    COUNT(*)
-FROM activity_participants ap
-JOIN m4_test_context c
-  ON ap.activity_id = c.activity_id
- AND ap.member_id = c.member_id;
-
-
--- ============================================================================
--- STEP 12: WHOLE-TABLE DIAGNOSTIC CHECKS
--- ============================================================================
-
--- IMPORTANT:
--- These queries inspect the entire test tables, not only this test's rows.
--- Existing unrelated problems may also appear in the results.
--- Expected result for each query: zero rows if the corresponding
--- whole-table rule is satisfied.
-
-
--- Duplicate attendance records
-
-SELECT
-    member_id,
-    attendance_date,
-    COUNT(*) AS duplicate_count
+-- STEP 11: WHOLE-TABLE DIAGNOSTIC CHECKS (expected: 0 rows each)
+SELECT member_id, session_id, COUNT(*) AS duplicate_count
 FROM attendance
-GROUP BY member_id, attendance_date
+GROUP BY member_id, session_id
 HAVING COUNT(*) > 1;
 
-
--- Duplicate meeting attendees
-
-SELECT
-    meeting_id,
-    member_id,
-    COUNT(*) AS duplicate_count
-FROM meeting_attendees
+SELECT meeting_id, member_id, COUNT(*) AS duplicate_count
+FROM meeting_attendance
 GROUP BY meeting_id, member_id
 HAVING COUNT(*) > 1;
 
-
--- Duplicate activity participants
-
-SELECT
-    activity_id,
-    member_id,
-    COUNT(*) AS duplicate_count
+SELECT activity_id, member_id, COUNT(*) AS duplicate_count
 FROM activity_participants
 GROUP BY activity_id, member_id
 HAVING COUNT(*) > 1;
-
-
--- Invalid leave date ranges
 
 SELECT leave_id
 FROM leave_requests
 WHERE end_date < start_date;
 
-
--- Invalid attendance checkout times
-
 SELECT attendance_id
 FROM attendance
 WHERE check_out_at < check_in_at;
 
+SELECT feedback_id
+FROM feedback
+WHERE rating IS NOT NULL AND (rating < 1 OR rating > 5);
 
--- ============================================================================
--- STEP 13: NEGATIVE TEST EXPECTATIONS (NOT EXECUTED)
--- ============================================================================
+SELECT analytics_record_id
+FROM analytics_records
+WHERE period_end < period_start;
 
--- The following cases should fail when tested separately:
---
--- 1. Duplicate attendance for the same member and date:
---    uq_attendance_member_date.
---
--- 2. Leave end_date earlier than start_date:
---    chk_leave_dates.
---
--- 3. Invalid leave approval_status:
---    chk_leave_approval_status (if approved in final schema).
---
--- 4. Meeting end_time earlier than start_time:
---    chk_meeting_times (if approved in final schema).
---
--- 5. Activity end_time earlier than start_time:
---    chk_activity_times (if approved in final schema).
---
--- 6. Duplicate meeting attendee:
---    uq_meeting_attendee.
---
--- 7. Second meeting_minutes row for the same meeting:
---    UNIQUE meeting_minutes.meeting_id.
---
--- 8. Duplicate activity participant:
---    uq_activity_participant.
---
--- 9. check_out_at earlier than check_in_at:
---    chk_attendance_checkout.
---
--- 10. Invalid foreign-key references:
---     Expected to fail through the relevant foreign-key constraints.
---
--- These negative tests are documentation only.
--- They are NOT executed by this script.
---
--- All constraint names must be checked against member4-tables.sql.
-
-
--- ============================================================================
--- STEP 14: ROLLBACK ALL TEST RECORDS
--- ============================================================================
-
--- All inserted table rows are discarded.
--- The temporary context table is also removed when the transaction ends.
---
--- PostgreSQL identity sequences may still advance.
-
+-- STEP 12: ROLLBACK ALL TEST RECORDS
 ROLLBACK;
-
-
--- ============================================================================
--- END OF MEMBER-4 REVIEW-ONLY TEST HARNESS
--- ============================================================================

@@ -1,0 +1,376 @@
+// ============================================================================
+// TEAM ALGEBRA - CLUB TRACKING SYSTEM
+// MEMBER 4 - ATTENDANCE MANAGEMENT AND CLUB ACTIVITIES
+//
+// FILE: member4-prisma-proposal.prisma
+//
+// STATUS: PROPOSED - FOR MEMBER 1 ARCHITECTURE REVIEW AND INTEGRATION
+//
+// IMPORTANT:
+// 1. This is a separate proposal file for Member 4 models.
+// 2. Do NOT replace database/prisma/schema.prisma directly (Member 1 owns central schema).
+// 3. Do NOT generate migrations from this file.
+// 4. External parent models (User, Member, Project) belong to Members 2 & 3;
+//    scalar FK fields (member_id, user_id/created_by/marked_by/approved_by/etc.,
+//    project_id) will be wired to Prisma relation fields at integration time.
+//
+// DATABASE: PostgreSQL
+// ORM: Prisma
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// A. ATTENDANCE MANAGEMENT
+// ============================================================================
+
+model AttendanceSession {
+  session_id    Int       @id @default(autoincrement())
+  session_title String    @db.VarChar(255)
+  session_date  DateTime  @db.Date
+  start_time    DateTime? @db.Time
+  end_time      DateTime? @db.Time
+  session_type  String?   @db.VarChar(50)
+  location      String?   @db.VarChar(255)
+  description   String?
+  created_by    Int       // FK -> users.user_id (Member 2)
+  created_at    DateTime  @default(now()) @db.Timestamptz
+
+  attendance Attendance[]
+
+  @@index([session_date])
+  @@index([created_by])
+  @@index([session_type])
+  @@map("attendance_sessions")
+}
+
+model Attendance {
+  attendance_id     Int       @id @default(autoincrement())
+  member_id         Int       // FK -> members.member_id (Member 2)
+  session_id        Int
+  attendance_status String    @db.VarChar(50) // 'Present' | 'Absent' | 'Late' | 'On Leave'
+  marked_at         DateTime  @default(now()) @db.Timestamptz
+  marked_by         Int       // FK -> users.user_id (Member 2)
+  check_in_at       DateTime? @db.Timestamptz
+  check_out_at      DateTime? @db.Timestamptz
+  notes             String?
+  created_at        DateTime  @default(now()) @db.Timestamptz
+
+  session AttendanceSession @relation(fields: [session_id], references: [session_id], onDelete: Restrict, onUpdate: Cascade)
+
+  // Prevent duplicate attendance for the same member and session.
+  @@unique([member_id, session_id])
+  @@index([session_id])
+  @@index([attendance_status])
+  @@index([marked_by])
+  @@index([marked_at])
+  @@map("attendance")
+}
+
+// ============================================================================
+// B. LEAVE MANAGEMENT
+// ============================================================================
+
+model LeaveRequest {
+  leave_id        Int       @id @default(autoincrement())
+  member_id       Int       // FK -> members.member_id (Member 2)
+  leave_type      String?   @db.VarChar(50)
+  leave_reason    String
+  start_date      DateTime  @db.Date
+  end_date        DateTime  @db.Date
+  approval_status String    @default("pending") @db.VarChar(50) // 'pending' | 'approved' | 'rejected'
+  approved_by     Int?      // FK -> users.user_id (Member 2)
+  reviewed_at     DateTime? @db.Timestamptz
+  review_remarks  String?
+  created_at      DateTime  @default(now()) @db.Timestamptz
+  updated_at      DateTime? @updatedAt @db.Timestamptz
+
+  @@index([member_id])
+  @@index([start_date, end_date])
+  @@index([approval_status])
+  @@index([approved_by])
+  @@map("leave_requests")
+}
+
+// ============================================================================
+// C. MEETING MANAGEMENT
+// ============================================================================
+
+model Meeting {
+  meeting_id     Int       @id @default(autoincrement())
+  meeting_title  String    @db.VarChar(255)
+  description    String?
+  meeting_date   DateTime  @db.Date
+  start_time     DateTime  @db.Time
+  end_time       DateTime? @db.Time
+  location       String?   @db.VarChar(255)
+  meeting_link   String?   @db.VarChar(2048)
+  created_by     Int       // FK -> users.user_id (Member 2)
+  meeting_status String    @default("scheduled") @db.VarChar(50)
+  created_at     DateTime  @default(now()) @db.Timestamptz
+
+  meeting_attendance MeetingAttendance[]
+  meeting_minutes    MeetingMinutes?
+  action_items       ActionItem[]
+  documents          Document[]
+
+  @@index([meeting_date])
+  @@index([created_by])
+  @@index([meeting_status])
+  @@map("meetings")
+}
+
+model MeetingAttendance {
+  meeting_attendance_id Int       @id @default(autoincrement())
+  meeting_id            Int
+  member_id             Int       // FK -> members.member_id (Member 2)
+  attendance_status     String?   @db.VarChar(50)
+  marked_at             DateTime? @db.Timestamptz
+  marked_by             Int?      // FK -> users.user_id (Member 2)
+  notes                 String?
+
+  meeting Meeting @relation(fields: [meeting_id], references: [meeting_id], onDelete: Cascade, onUpdate: Cascade)
+
+  // Prevent duplicate participant entries for the same meeting.
+  @@unique([meeting_id, member_id])
+  @@index([member_id])
+  @@index([attendance_status])
+  @@map("meeting_attendance")
+}
+
+model MeetingMinutes {
+  minutes_id Int       @id @default(autoincrement())
+  meeting_id Int       @unique
+  content    String
+  created_by Int?      // FK -> users.user_id (Member 2)
+  created_at DateTime  @default(now()) @db.Timestamptz
+  updated_at DateTime? @updatedAt @db.Timestamptz
+
+  meeting Meeting @relation(fields: [meeting_id], references: [meeting_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([created_by])
+  @@map("meeting_minutes")
+}
+
+model ActionItem {
+  action_item_id        Int       @id @default(autoincrement())
+  meeting_id            Int
+  title                 String?   @db.VarChar(255)
+  description           String
+  assigned_to_member_id Int?      // FK -> members.member_id (Member 2)
+  due_date              DateTime? @db.Date
+  status                String    @default("open") @db.VarChar(50)
+  created_by            Int?      // FK -> users.user_id (Member 2)
+  created_at            DateTime  @default(now()) @db.Timestamptz
+  updated_at            DateTime? @updatedAt @db.Timestamptz
+
+  meeting Meeting @relation(fields: [meeting_id], references: [meeting_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([meeting_id])
+  @@index([assigned_to_member_id])
+  @@index([status])
+  @@index([due_date])
+  @@map("action_items")
+}
+
+// ============================================================================
+// D. DOCUMENT MANAGEMENT (Separate from Member 3 task submission evidence)
+// ============================================================================
+
+model Document {
+  document_id     Int      @id @default(autoincrement())
+  title           String   @db.VarChar(255)
+  description     String?
+  file_name       String   @db.VarChar(255)
+  file_location   String   @db.VarChar(2048)
+  file_type       String?  @db.VarChar(100)
+  uploaded_by     Int      // FK -> users.user_id (Member 2)
+  project_id      Int?     // FK -> projects.project_id (Member 3)
+  meeting_id      Int?
+  member_id       Int?     // FK -> members.member_id (Member 2)
+  document_status String?  @db.VarChar(50)
+  upload_date     DateTime @default(now()) @db.Timestamptz
+
+  meeting Meeting? @relation(fields: [meeting_id], references: [meeting_id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([uploaded_by])
+  @@index([project_id])
+  @@index([meeting_id])
+  @@index([member_id])
+  @@index([upload_date])
+  @@index([file_type])
+  @@map("documents")
+}
+
+// ============================================================================
+// E. ANNOUNCEMENTS AND COMMUNICATION
+// ============================================================================
+
+model Announcement {
+  announcement_id     Int       @id @default(autoincrement())
+  title               String    @db.VarChar(255)
+  content             String
+  created_by          Int       // FK -> users.user_id (Member 2)
+  target_audience     String?   @default("all") @db.VarChar(100)
+  project_id          Int?      // FK -> projects.project_id (Member 3)
+  is_pinned           Boolean   @default(false)
+  announcement_status String    @default("published") @db.VarChar(50)
+  published_at        DateTime  @default(now()) @db.Timestamptz
+  expires_at          DateTime? @db.Timestamptz
+  created_at          DateTime  @default(now()) @db.Timestamptz
+
+  @@index([created_by])
+  @@index([project_id])
+  @@index([announcement_status])
+  @@index([published_at])
+  @@map("announcements")
+}
+
+model Notification {
+  notification_id   Int       @id @default(autoincrement())
+  recipient_user_id Int       // FK -> users.user_id (Member 2)
+  title             String    @db.VarChar(255)
+  message           String
+  notification_type String    @db.VarChar(50)
+  reference_type    String?   @db.VarChar(50)
+  reference_id      Int?
+  is_read           Boolean   @default(false)
+  created_at        DateTime  @default(now()) @db.Timestamptz
+  read_at           DateTime? @db.Timestamptz
+
+  @@index([recipient_user_id, is_read])
+  @@index([created_at])
+  @@index([notification_type])
+  @@map("notifications")
+}
+
+model Communication {
+  communication_id Int       @id @default(autoincrement())
+  sender_id        Int       // FK -> users.user_id (Member 2)
+  receiver_id      Int       // FK -> users.user_id (Member 2)
+  subject          String?   @db.VarChar(255)
+  content          String
+  sent_at          DateTime  @default(now()) @db.Timestamptz
+  is_read          Boolean   @default(false)
+  read_at          DateTime? @db.Timestamptz
+
+  @@index([sender_id])
+  @@index([sent_at])
+  @@index([receiver_id, is_read])
+  @@map("communication")
+}
+
+// ============================================================================
+// F. SUPPORTING MODULES (Feedback, Achievements, Audit Logs, Analytics, Activities)
+// ============================================================================
+
+model Feedback {
+  feedback_id          Int      @id @default(autoincrement())
+  submitted_by_user_id Int      // FK -> users.user_id (Member 2)
+  target_type          String?  @db.VarChar(50)
+  target_id            Int?
+  category             String?  @db.VarChar(100)
+  rating               Int?
+  comments             String
+  status               String   @default("submitted") @db.VarChar(50)
+  created_at           DateTime @default(now()) @db.Timestamptz
+
+  @@index([submitted_by_user_id])
+  @@index([target_type, target_id])
+  @@index([status])
+  @@index([created_at])
+  @@map("feedback")
+}
+
+model Achievement {
+  achievement_id   Int      @id @default(autoincrement())
+  member_id        Int      // FK -> members.member_id (Member 2)
+  title            String   @db.VarChar(255)
+  description      String?
+  achievement_type String?  @db.VarChar(50)
+  awarded_by       Int?     // FK -> users.user_id (Member 2)
+  project_id       Int?     // FK -> projects.project_id (Member 3)
+  awarded_at       DateTime @default(now()) @db.Timestamptz
+
+  @@index([member_id])
+  @@index([awarded_by])
+  @@index([project_id])
+  @@index([awarded_at])
+  @@map("achievements")
+}
+
+model AuditLog {
+  audit_log_id  Int      @id @default(autoincrement())
+  actor_user_id Int?     // FK -> users.user_id (Member 2)
+  action        String   @db.VarChar(100)
+  entity_type   String   @db.VarChar(100)
+  entity_id     Int?
+  old_values    Json?
+  new_values    Json?
+  details       String?
+  created_at    DateTime @default(now()) @db.Timestamptz
+
+  @@index([actor_user_id])
+  @@index([entity_type, entity_id])
+  @@index([action])
+  @@index([created_at])
+  @@map("audit_logs")
+}
+
+model AnalyticsRecord {
+  analytics_record_id Int      @id @default(autoincrement())
+  metric_name         String   @db.VarChar(100)
+  metric_scope        String   @db.VarChar(50)
+  scope_id            Int?
+  period_start        DateTime @db.Date
+  period_end          DateTime @db.Date
+  metric_value        Decimal  @db.Decimal(14, 4)
+  metadata            Json?
+  generated_by        Int?     // FK -> users.user_id (Member 2)
+  generated_at        DateTime @default(now()) @db.Timestamptz
+
+  @@index([metric_name, metric_scope])
+  @@index([period_start, period_end])
+  @@index([generated_at])
+  @@map("analytics_records")
+}
+
+model Activity {
+  activity_id     Int       @id @default(autoincrement())
+  activity_name   String    @db.VarChar(255)
+  description     String?
+  activity_date   DateTime  @db.Date
+  start_time      DateTime? @db.Time
+  end_time        DateTime? @db.Time
+  location        String?   @db.VarChar(255)
+  created_by      Int       // FK -> users.user_id (Member 2)
+  activity_status String    @default("scheduled") @db.VarChar(50)
+  created_at      DateTime  @default(now()) @db.Timestamptz
+
+  participants ActivityParticipant[]
+
+  @@index([activity_date])
+  @@index([created_by])
+  @@index([activity_status])
+  @@map("activities")
+}
+
+model ActivityParticipant {
+  activity_participant_id Int     @id @default(autoincrement())
+  activity_id             Int
+  member_id               Int     // FK -> members.member_id (Member 2)
+  participation_details   String?
+
+  activity Activity @relation(fields: [activity_id], references: [activity_id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([activity_id, member_id])
+  @@index([member_id])
+  @@map("activity_participants")
+}
