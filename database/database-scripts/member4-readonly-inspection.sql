@@ -1,13 +1,42 @@
+-- 1. Confirm database
+SELECT current_database() AS database_name;
+
+-- 2. Count all public tables
+SELECT COUNT(*) AS total_tables
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_type = 'BASE TABLE';
+
+-- 3. Check all 17 Member 4 tables
+WITH expected(table_name) AS (
+    VALUES
+    ('attendance_sessions'),
+    ('attendance'),
+    ('leave_requests'),
+    ('meetings'),
+    ('meeting_attendance'),
+    ('meeting_minutes'),
+    ('action_items'),
+    ('documents'),
+    ('announcements'),
+    ('notifications'),
+    ('communication'),
+    ('feedback'),
+    ('achievements'),
+    ('audit_logs'),
+    ('analytics_records'),
+    ('activities'),
+    ('activity_participants')
+)
 SELECT
-    tc.table_name,
-    kcu.column_name,
-    tc.constraint_type,
-    tc.constraint_name
-FROM information_schema.table_constraints tc
-JOIN information_schema.key_column_usage kcu
-    ON tc.constraint_name = kcu.constraint_name
-    AND tc.table_schema = kcu.table_schema
-WHERE tc.table_schema = 'public'
-  AND tc.table_name IN ('users', 'members', 'projects')
-  AND tc.constraint_type = 'PRIMARY KEY'
-ORDER BY tc.table_name;
+    e.table_name,
+    CASE
+        WHEN t.table_name IS NOT NULL THEN 'EXISTS'
+        ELSE 'MISSING'
+    END AS status
+FROM expected e
+LEFT JOIN information_schema.tables t
+    ON t.table_name = e.table_name
+   AND t.table_schema = 'public'
+   AND t.table_type = 'BASE TABLE'
+ORDER BY e.table_name;
