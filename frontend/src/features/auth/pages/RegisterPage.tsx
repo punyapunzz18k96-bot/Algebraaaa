@@ -16,9 +16,9 @@ import {
   Users,
 } from 'lucide-react';
 import { authService } from '../../../services/authService';
+import AuthHeader from '../components/AuthHeader';
 import IpdcCardEmblem from '../components/IpdcCardEmblem';
 import OrcaBreachStage from '../components/OrcaBreachStage';
-import ipdcLogo from '../../../assets/ipdc-logo.jpg';
 import './LoginPage.css';
 import './RegisterPage.css';
 
@@ -141,30 +141,7 @@ export default function RegisterPage() {
       </svg>
 
       {/* Top Header */}
-      <header className="ipdc-signin-header">
-        <div className="ipdc-header-brand">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 overflow-hidden rounded-lg border border-neutral-900 bg-white">
-              <img
-                src={ipdcLogo}
-                alt="IPDC"
-                className="h-full w-full scale-125 object-cover object-center mix-blend-multiply"
-              />
-            </div>
-            <span className="font-display text-lg font-bold tracking-[0.12em] text-[#0a0a0a]">
-              IPDC
-            </span>
-          </div>
-
-          <span className="ipdc-header-brand-divider" />
-          <span className="ipdc-header-tagline">Depth Creates Advantage</span>
-        </div>
-
-        <span className="ipdc-secure-pill">
-          <Lock className="h-3.5 w-3.5" />
-          Secure Portal
-        </span>
-      </header>
+      <AuthHeader />
 
       {/* Main Content */}
       <main className="ipdc-signin-main">
