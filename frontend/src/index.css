@@ -45,3 +45,120 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #525252;
 }
+
+.ipdc-header-brand {
+  flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  .ipdc-header-brand > div:last-child {
+    display: none;
+  }
+}
+
+/* ============================================================
+   IPDC Cylindrical Page Showcase — pages wrapped around a
+   revolving 3D cylinder; clicking a page opens it
+   ============================================================ */
+.page-showcase-stage {
+  perspective: 1300px;
+  perspective-origin: 50% 50%;
+}
+
+.page-showcase-rotor,
+.page-showcase-page {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.page-showcase-page {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-showcase-glow {
+  background:
+    radial-gradient(ellipse 46% 44% at 50% 50%, rgba(249, 115, 22, 0.14), transparent 72%),
+    linear-gradient(90deg, #0a0a0a 0%, transparent 22%, transparent 78%, #0a0a0a 100%);
+}
+
+/* Each page preview is split into vertical slices mapped onto the cylinder.
+   Uniform transparent borders on every slice keep the image seamless while
+   allowing border-only highlights. */
+.page-showcase-slice {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 3px solid transparent;
+  background-repeat: no-repeat;
+  backface-visibility: hidden;
+  cursor: pointer;
+  transition: border-color 220ms ease;
+}
+
+/* Orange rails trace the curved top/bottom of the front or hovered page */
+.page-showcase-slice.is-highlighted {
+  border-top-color: #f97316;
+  border-bottom-color: #f97316;
+}
+
+/* Brighter two-tone corner brackets on the highlighted page's outer edges */
+.page-showcase-slice.is-corner-left.is-highlighted {
+  border-left-color: #fb923c;
+  border-top-color: #fb923c;
+  border-bottom-color: #fb923c;
+}
+
+.page-showcase-slice.is-corner-right.is-highlighted {
+  border-right-color: #fb923c;
+  border-top-color: #fb923c;
+  border-bottom-color: #fb923c;
+}
+
+.page-showcase-active-label {
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.page-showcase-active-label:hover {
+  color: #0a0a0a;
+}
+
+.page-showcase-active-label:hover svg {
+  color: #0a0a0a;
+}
+
+.page-showcase-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 30;
+  transform: translateY(-50%);
+  display: inline-flex;
+  height: 44px;
+  width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid #404040;
+  background: rgba(23, 23, 23, 0.9);
+  color: #ffffff;
+  cursor: pointer;
+  transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease;
+}
+
+.page-showcase-nav:hover {
+  border-color: #f97316;
+  color: #f97316;
+  background: #0a0a0a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-showcase-active-label,
+  .page-showcase-nav,
+  .page-showcase-slice {
+    transition-duration: 0.01ms !important;
+  }
+}

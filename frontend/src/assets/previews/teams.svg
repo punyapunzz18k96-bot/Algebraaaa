@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <rect width="800" height="500" fill="#f5f5f5"/>
+  <rect x="0" y="0" width="800" height="46" fill="#ffffff"/>
+  <line x1="0" y1="46" x2="800" y2="46" stroke="#e5e5e5" stroke-width="1" />
+  <rect x="14" y="11" width="24" height="24" rx="5" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1" />
+  <circle cx="26" cy="23" r="5" fill="#f97316" />
+  <text x="46" y="28" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="800" fill="#0a0a0a" letter-spacing="1.5">IPDC</text>
+  <text x="96" y="28" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="7.5" font-weight="700" fill="#a3a3a3" letter-spacing="1.4">DEPTH CREATES ADVANTAGE</text>
+  <rect x="676" y="13" width="108" height="20" rx="10" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1" />
+  <text x="730" y="27" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="1">PORTAL</text>
+  <rect x="0" y="46" width="52" height="454" fill="#ffffff"/>
+  <line x1="52" y1="46" x2="52" y2="500" stroke="#e5e5e5" stroke-width="1" />
+  <path d="M 0 228 A 46 46 0 0 1 46 274 L 0 274 Z" fill="#0a0a0a"/>
+  <circle cx="24" cy="238" r="4" fill="#f97316" />
+  <circle cx="24" cy="256" r="4" fill="#525252" />
+  <rect x="14" y="96" width="24" height="24" rx="6" fill="#fafafa" stroke="#e5e5e5" stroke-width="1" /><rect x="14" y="138" width="24" height="24" rx="6" fill="#fafafa" stroke="#e5e5e5" stroke-width="1" /><rect x="14" y="180" width="24" height="24" rx="6" fill="#fafafa" stroke="#e5e5e5" stroke-width="1" /><rect x="14" y="320" width="24" height="24" rx="6" fill="#fafafa" stroke="#e5e5e5" stroke-width="1" /><rect x="14" y="362" width="24" height="24" rx="6" fill="#fafafa" stroke="#e5e5e5" stroke-width="1" />
+  <text x="72" y="76" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#0a0a0a" >Teams</text>
+  <line x1="72" y1="86" x2="780" y2="86" stroke="#e5e5e5" stroke-width="1" />
+
+    <rect x="72" y="98" width="400" height="30" rx="8" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" />
+    <text x="88" y="117" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" fill="#a3a3a3" >Search members...</text>
+    <rect x="500" y="98" width="100" height="30" rx="7" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1" />
+    <text x="550" y="117" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">Directory</text>
+    
+        <rect x="72" y="144" width="224" height="148" rx="8" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" />
+        <circle cx="108" cy="180" r="18" fill="#0a0a0a" />
+        <rect x="136" y="170" width="96" height="9" rx="4" fill="#171717" stroke="none" stroke-width="1" />
+        <rect x="136" y="186" width="62" height="7" rx="3" fill="#a3a3a3" stroke="none" stroke-width="1" />
+        <rect x="88" y="216" width="68" height="16" rx="8" fill="#f4f4f5" stroke="#e5e5e5" stroke-width="1" />
+        <line x1="88" y1="244" x2="280" y2="244" stroke="#e5e5e5" stroke-width="1" />
+        <rect x="88" y="256" width="160" height="6" rx="3" fill="#d4d4d4" stroke="none" stroke-width="1" />
+        <rect x="88" y="270" width="110" height="6" rx="3" fill="#e5e5e5" stroke="none" stroke-width="1" />
+      
+        <rect x="312" y="144" width="224" height="148" rx="8" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" />
+        <circle cx="348" cy="180" r="18" fill="#f97316" />
+        <rect x="376" y="170" width="96" height="9" rx="4" fill="#171717" stroke="none" stroke-width="1" />
+        <rect x="376" y="186" width="62" height="7" rx="3" fill="#a3a3a3" stroke="none" stroke-width="1" />
+        <rect x="328" y="216" width="68" height="16" rx="8" fill="#f4f4f5" stroke="#e5e5e5" stroke-width="1" />
+        <line x1="328" y1="244" x2="520" y2="244" stroke="#e5e5e5" stroke-width="1" />
+        <rect x="328" y="256" width="160" height="6" rx="3" fill="#d4d4d4" stroke="none" stroke-width="1" />
+        <rect x="328" y="270" width="110" height="6" rx="3" fill="#e5e5e5" stroke="none" stroke-width="1" />
+      
+        <rect x="552" y="144" width="224" height="148" rx="8" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" />
+        <circle cx="588" cy="180" r="18" fill="#0a0a0a" />
+        <rect x="616" y="170" width="96" height="9" rx="4" fill="#171717" stroke="none" stroke-width="1" />
+        <rect x="616" y="186" width="62" height="7" rx="3" fill="#a3a3a3" stroke="none" stroke-width="1" />
+        <rect x="568" y="216" width="68" height="16" rx="8" fill="#f4f4f5" stroke="#e5e5e5" stroke-width="1" />
+        <line x1="568" y1="244" x2="760" y2="244" stroke="#e5e5e5" stroke-width="1" />
+        <rect x="568" y="256" width="160" height="6" rx="3" fill="#d4d4d4" stroke="none" stroke-width="1" />
+        <rect x="568" y="270" width="110" height="6" rx="3" fill="#e5e5e5" stroke="none" stroke-width="1" />
+      
+        <rect x="72" y="308" width="224" height="148" rx="8" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" />
+        <circle cx="108" cy="344" r="18" fill="#0a0a0a" />
+        <rect x="136" y="334" width="96" height="9" rx="4" fill="#171717" stroke="none" stroke-width="1" />
+        <rect x="136" y="350" width="62" height="7" rx="3" fill="#a3a3a3" stroke="none" stroke-width="1" />
+        <rect x="88" y="380" width="68" height="16" rx="8" fill="#f4f4f5" stroke="#e5e5e5" stroke-width="1" />
+        <line x1="88" y1="408" x2="280" y2="408" stroke="#e5e5e5" stroke-width="1" />
+        <rect x="88" y="420" width="160" height="6" rx="3" fill="#d4d4d4" stroke="none" stroke-width="1" />
+        <rect x="88" y="434" width="110" height="6" rx="3" fill="#e5e5e5" stroke="none" stroke-width="1" />
+      
+        <rect x="312" y="308" width="224" height="148" rx="8" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" />
+        <circle cx="348" cy="344" r="18" fill="#0a0a0a" />
+        <rect x="376" y="334" width="96" height="9" rx="4" fill="#171717" stroke="none" stroke-width="1" />
+        <rect x="376" y="350" width="62" height="7" rx="3" fill="#a3a3a3" stroke="none" stroke-width="1" />
+        <rect x="328" y="380" width="68" height="16" rx="8" fill="#f4f4f5" stroke="#e5e5e5" stroke-width="1" />
+        <line x1="328" y1="408" x2="520" y2="408" stroke="#e5e5e5" stroke-width="1" />
+        <rect x="328" y="420" width="160" height="6" rx="3" fill="#d4d4d4" stroke="none" stroke-width="1" />
+        <rect x="328" y="434" width="110" height="6" rx="3" fill="#e5e5e5" stroke="none" stroke-width="1" />
+      
+        <rect x="552" y="308" width="224" height="148" rx="8" fill="#ffffff" stroke="#e5e5e5" stroke-width="1" />
+        <circle cx="588" cy="344" r="18" fill="#0a0a0a" />
+        <rect x="616" y="334" width="96" height="9" rx="4" fill="#171717" stroke="none" stroke-width="1" />
+        <rect x="616" y="350" width="62" height="7" rx="3" fill="#a3a3a3" stroke="none" stroke-width="1" />
+        <rect x="568" y="380" width="68" height="16" rx="8" fill="#f4f4f5" stroke="#e5e5e5" stroke-width="1" />
+        <line x1="568" y1="408" x2="760" y2="408" stroke="#e5e5e5" stroke-width="1" />
+        <rect x="568" y="420" width="160" height="6" rx="3" fill="#d4d4d4" stroke="none" stroke-width="1" />
+        <rect x="568" y="434" width="110" height="6" rx="3" fill="#e5e5e5" stroke="none" stroke-width="1" />
+      
+  </svg>

@@ -112,7 +112,7 @@ export default function LoginPage() {
         });
         return;
       }
-      navigate('/');
+      navigate('/', { state: { openShowcase: true } });
     } catch {
       setLockoutSeconds(authService.getRemainingLockoutSeconds());
     }

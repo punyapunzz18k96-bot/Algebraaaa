@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import { Menu, LogOut, User } from 'lucide-react';
+import { LogOut, Menu, User, X } from 'lucide-react';
+import IpdcBrand from '../brand/IpdcBrand';
 import { authService, type AuthUser } from '../../services/authService';
 
 interface HeaderBarProps {
   user: AuthUser | null;
-  onToggleSidebar?: () => void;
+  showcaseOpen: boolean;
+  onToggleShowcase: () => void;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -17,7 +19,7 @@ const ROLE_LABELS: Record<string, string> = {
   DIRECTOR: 'Director',
 };
 
-export default function HeaderBar({ user, onToggleSidebar }: HeaderBarProps) {
+export default function HeaderBar({ user, showcaseOpen, onToggleShowcase }: HeaderBarProps) {
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -28,19 +30,16 @@ export default function HeaderBar({ user, onToggleSidebar }: HeaderBarProps) {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-neutral-200 bg-white px-4 lg:px-6">
       <div className="flex items-center gap-3">
-        {onToggleSidebar && (
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            className="rounded-lg p-1.5 text-neutral-700 hover:bg-neutral-100 lg:hidden"
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        )}
-        <span className="hidden text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500 sm:inline">
-          IPDC • Operations &amp; Activity Portal
-        </span>
+        <button
+          type="button"
+          onClick={onToggleShowcase}
+          aria-label={showcaseOpen ? 'Close page showcase' : 'Open page showcase'}
+          aria-expanded={showcaseOpen}
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[#0a0a0a] bg-[#0a0a0a] text-white transition hover:bg-neutral-800"
+        >
+          {showcaseOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </button>
+        <IpdcBrand variant="compact" className="ipdc-header-brand" />
       </div>
 
       <div className="flex items-center gap-3">
