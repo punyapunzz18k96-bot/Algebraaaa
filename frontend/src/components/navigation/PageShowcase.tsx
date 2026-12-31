@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type TouchEvent, type WheelEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent, type WheelEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -18,22 +18,29 @@ import {
 } from 'lucide-react';
 import type { UserRole } from '../../types';
 import dashboardPreview from '../../assets/previews/dashboard.svg';
+import dashboardLiveVideo from '../../assets/previews/dashboard-live.mp4';
 import projectsPreview from '../../assets/previews/projects.svg';
+import projectsLiveVideo from '../../assets/previews/projects-live.mp4';
 import teamsPreview from '../../assets/previews/teams.svg';
 import tasksPreview from '../../assets/previews/tasks.svg';
 import attendancePreview from '../../assets/previews/attendance.svg';
 import meetingsPreview from '../../assets/previews/meetings.svg';
 import documentsPreview from '../../assets/previews/documents.svg';
 import analyticsPreview from '../../assets/previews/analytics.svg';
+import analyticsLiveVideo from '../../assets/previews/analytics-live.mp4';
 import announcementsPreview from '../../assets/previews/announcements.svg';
+import announcementsLiveVideo from '../../assets/previews/announcements-live.mp4';
 import notificationsPreview from '../../assets/previews/notifications.svg';
+import notificationsLiveVideo from '../../assets/previews/notifications-live.mp4';
 import profilePreview from '../../assets/previews/profile.svg';
+import profileLiveVideo from '../../assets/previews/profile-live.mp4';
 
 interface ShowcaseItem {
   to: string;
   label: string;
   icon: typeof LayoutDashboard;
   image: string;
+  video?: string;
   allowedRoles: UserRole[];
 }
 
@@ -50,17 +57,17 @@ const ALL_ROLES: UserRole[] = [
 const MANAGEMENT_ROLES: UserRole[] = ['ADMIN', 'CEO', 'DIRECTOR', 'COORDINATOR'];
 
 const SHOWCASE_ITEMS: ShowcaseItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, image: dashboardPreview, allowedRoles: ALL_ROLES },
-  { to: '/projects', label: 'Projects', icon: FolderKanban, image: projectsPreview, allowedRoles: ALL_ROLES },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, image: dashboardPreview, video: dashboardLiveVideo, allowedRoles: ALL_ROLES },
+  { to: '/projects', label: 'Projects', icon: FolderKanban, image: projectsPreview, video: projectsLiveVideo, allowedRoles: ALL_ROLES },
   { to: '/teams', label: 'Members Directory', icon: Users, image: teamsPreview, allowedRoles: MANAGEMENT_ROLES },
   { to: '/tasks', label: 'Tasks & Progress', icon: CheckSquare, image: tasksPreview, allowedRoles: ALL_ROLES },
   { to: '/attendance', label: 'Attendance & Leave', icon: Camera, image: attendancePreview, allowedRoles: ALL_ROLES },
   { to: '/meetings', label: 'Meetings', icon: Calendar, image: meetingsPreview, allowedRoles: ALL_ROLES },
   { to: '/documents', label: 'Documents', icon: FileText, image: documentsPreview, allowedRoles: ALL_ROLES },
-  { to: '/analytics', label: 'Analytics & Reports', icon: BarChart3, image: analyticsPreview, allowedRoles: ALL_ROLES },
-  { to: '/announcements', label: 'Announcements', icon: Megaphone, image: announcementsPreview, allowedRoles: ALL_ROLES },
-  { to: '/notifications', label: 'Notifications', icon: Bell, image: notificationsPreview, allowedRoles: ALL_ROLES },
-  { to: '/profile', label: 'My Profile & Skills', icon: UserCircle, image: profilePreview, allowedRoles: ALL_ROLES },
+  { to: '/analytics', label: 'Analytics & Reports', icon: BarChart3, image: analyticsPreview, video: analyticsLiveVideo, allowedRoles: ALL_ROLES },
+  { to: '/announcements', label: 'Announcements', icon: Megaphone, image: announcementsPreview, video: announcementsLiveVideo, allowedRoles: ALL_ROLES },
+  { to: '/notifications', label: 'Notifications', icon: Bell, image: notificationsPreview, video: notificationsLiveVideo, allowedRoles: ALL_ROLES },
+  { to: '/profile', label: 'My Profile & Skills', icon: UserCircle, image: profilePreview, video: profileLiveVideo, allowedRoles: ALL_ROLES },
 ];
 
 const SLICES = 12;
@@ -75,7 +82,10 @@ interface PageShowcaseProps {
 export default function PageShowcase({ role, onClose }: PageShowcaseProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const items = SHOWCASE_ITEMS.filter((item) => item.allowedRoles.includes(role));
+  const items = useMemo(
+    () => SHOWCASE_ITEMS.filter((item) => item.allowedRoles.includes(role)),
+    [role]
+  );
   const len = items.length;
   const pageAngle = 360 / len;
   const autoSpeed = pageAngle / 3.6; // degrees per second — one full page every ~3.6s
@@ -99,6 +109,9 @@ export default function PageShowcase({ role, onClose }: PageShowcaseProps) {
   const selectedSourceRef = useRef<'hover' | 'dot' | null>(null);
   const lastHoverSelectAt = useRef(0);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const sliceCanvasRefs = useRef<Map<string, HTMLCanvasElement>>(new Map());
+  const geomRef = useRef({ pageArc: 730, pageHeight: 475, sliceArc: 60.8 });
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -231,6 +244,68 @@ export default function PageShowcase({ role, onClose }: PageShowcaseProps) {
   const pageArc = arcWidth * 0.96;
   const sliceArc = pageArc / SLICES;
   const sliceSpan = (pageAngle * 0.96) / SLICES;
+
+  useEffect(() => {
+    geomRef.current = { pageArc, pageHeight, sliceArc };
+  }, [pageArc, pageHeight, sliceArc]);
+
+  // Project any video-backed slide cleanly across its curved 3D cylinder canvas slices.
+  useEffect(() => {
+    const videoItems = items.filter((item) => Boolean(item.video));
+    if (videoItems.length === 0) return;
+
+    videoItems.forEach((item) => {
+      const video = videoRefs.current[item.to];
+      if (video) {
+        video.muted = true;
+        void video.play().catch(() => {});
+      }
+    });
+
+    let rafId = 0;
+    const drawFrame = () => {
+      const { pageArc: curPageArc, pageHeight: curPageHeight, sliceArc: curSliceArc } = geomRef.current;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.max(1, Math.round((curSliceArc + 1.2) * dpr));
+      const targetH = Math.max(1, Math.round(curPageHeight * dpr));
+
+      videoItems.forEach((item) => {
+        const video = videoRefs.current[item.to];
+        if (!video || video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
+          return;
+        }
+        const stamp = `${video.currentTime.toFixed(4)}:${targetW}x${targetH}`;
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+
+        for (let k = 0; k < SLICES; k++) {
+          const canvas = sliceCanvasRefs.current.get(`${item.to}:${k}`);
+          if (!canvas) continue;
+          if (canvas.width !== targetW || canvas.height !== targetH) {
+            canvas.width = targetW;
+            canvas.height = targetH;
+          } else if (canvas.dataset.painted === stamp) {
+            continue;
+          }
+
+          const ctx = canvas.getContext('2d');
+          if (!ctx) continue;
+
+          const sx = (k / SLICES) * vw;
+          const sw = Math.min(vw - sx, ((curSliceArc + 1.2) / curPageArc) * vw);
+          if (sw > 0) {
+            ctx.drawImage(video, sx, 0, sw, vh, 0, 0, targetW, targetH);
+            canvas.dataset.painted = stamp;
+          }
+        }
+      });
+
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    rafId = requestAnimationFrame(drawFrame);
+    return () => cancelAnimationFrame(rafId);
+  }, [items]);
   const activeItem = items[activeIndex];
   const ActiveIcon = activeItem.icon;
 
@@ -271,6 +346,24 @@ export default function PageShowcase({ role, onClose }: PageShowcaseProps) {
           if (selectedSourceRef.current === 'hover') releaseSelection();
         }}
       >
+        {items
+          .filter((item) => Boolean(item.video))
+          .map((item) => (
+            <video
+              key={item.to}
+              ref={(el) => {
+                videoRefs.current[item.to] = el;
+              }}
+              src={item.video}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0"
+            />
+          ))}
         {/* The revolving cylindrical drum */}
         <div
           className="page-showcase-rotor"
@@ -328,7 +421,29 @@ export default function PageShowcase({ role, onClose }: PageShowcaseProps) {
                         backgroundPosition: `-${k * sliceArc}px 0`,
                         zIndex: Math.round(Math.cos((visualTheta * Math.PI) / 180) * 100),
                       }}
-                    />
+                    >
+                      {item.video && (
+                        <canvas
+                          ref={(el) => {
+                            const key = `${item.to}:${k}`;
+                            if (el) sliceCanvasRefs.current.set(key, el);
+                            else sliceCanvasRefs.current.delete(key);
+                          }}
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: k === 0 ? 0 : -3,
+                            width:
+                              k === 0 || k === SLICES - 1
+                                ? 'calc(100% + 3px)'
+                                : 'calc(100% + 6px)',
+                            height: '100%',
+                            display: 'block',
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
+                    </button>
                   );
                 })}
               </div>

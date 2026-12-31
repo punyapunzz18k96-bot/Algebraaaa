@@ -10,6 +10,7 @@ export interface AuthUser {
   user_id: string;
   usn: string;
   full_name: string;
+  username?: string;
   email: string;
   role: UserRole;
   status: AccountStatus;
@@ -346,6 +347,31 @@ function writeRegisteredAccounts(accounts: DemoAccount[]): void {
   }
 }
 
+let diskSyncPromise: Promise<void> | null = null;
+
+/** Migrate any browser-local accounts onto the dev server's disk store once per session. */
+async function ensureLocalAccountsSyncedToDisk(): Promise<void> {
+  if (typeof window === 'undefined' || USE_REAL_API || !MOCK_AUTH_ENABLED) return;
+  const local = readRegisteredAccounts();
+  if (local.length === 0) return;
+  if (!diskSyncPromise) {
+    diskSyncPromise = fetch('/__local-auth/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accounts: local }),
+    })
+      .then(() => undefined)
+      .catch(() => {
+        diskSyncPromise = null;
+      });
+  }
+  await diskSyncPromise;
+}
+
+if (typeof window !== 'undefined' && !USE_REAL_API && MOCK_AUTH_ENABLED) {
+  void ensureLocalAccountsSyncedToDisk();
+}
+
 // ---------------------------------------------------------------------------
 // Rate limiting (client-side UX only — the backend must enforce real limits)
 // ---------------------------------------------------------------------------
@@ -577,23 +603,50 @@ export const authService = {
       );
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await ensureLocalAccountsSyncedToDisk();
 
     const idLower = cleanIdentifier.toLowerCase();
-    const allAccounts = [...readRegisteredAccounts(), ...DEMO_ACCOUNTS];
-    const account = allAccounts.find(
+    const localAccounts = readRegisteredAccounts();
+    const allAccounts = [...localAccounts, ...DEMO_ACCOUNTS];
+    const matchedLocal = allAccounts.find(
       (candidate) =>
         (candidate.identifier.toLowerCase() === idLower ||
-          candidate.username?.toLowerCase() === idLower) &&
+          candidate.user.email?.toLowerCase() === idLower ||
+          candidate.username?.toLowerCase() === idLower ||
+          candidate.user.username?.toLowerCase() === idLower) &&
         candidate.password === credentials.password
     );
 
-    if (!account) {
+    let matchedUser: AuthUser | null = matchedLocal ? matchedLocal.user : null;
+
+    if (!matchedUser) {
+      // Check persistent disk-backed account store (survives port/browser/storage resets).
+      try {
+        const res = await fetch('/__local-auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifier: cleanIdentifier,
+            password: credentials.password,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { user?: AuthUser };
+          if (data.user && isUserRole(data.user.role) && isAccountStatus(data.user.status)) {
+            matchedUser = data.user;
+          }
+        }
+      } catch {
+        // Ignore network errors if running without Vite dev middleware.
+      }
+    }
+
+    if (!matchedUser) {
       this.recordFailedAttempt(cleanIdentifier);
       throw new Error('Invalid username or password.');
     }
 
-    const session = buildSession(account.user);
+    const session = buildSession(matchedUser);
     this.clearFailedAttempts(cleanIdentifier);
     this.saveSession(session);
     return session;
@@ -633,42 +686,88 @@ export const authService = {
       );
     }
 
-    const existing = [...readRegisteredAccounts(), ...DEMO_ACCOUNTS];
+    await ensureLocalAccountsSyncedToDisk();
+
+    const localAccounts = readRegisteredAccounts();
+    const existing = [...localAccounts, ...DEMO_ACCOUNTS];
     const conflict = existing.find(
       (acct) =>
         acct.identifier.toLowerCase() === email ||
-        (username && acct.username?.toLowerCase() === username)
+        acct.user.email?.toLowerCase() === email ||
+        (username !== '' &&
+          (acct.username?.toLowerCase() === username ||
+            acct.user.username?.toLowerCase() === username))
     );
     if (conflict) {
       throw new Error('An account with that username or email already exists.');
     }
 
-    const isClubWideRole = PORTAL_ALLOWED_ROLES.ADMIN.includes(payload.role);
-    const userId = `reg-${Date.now().toString(36)}`;
-    const newUser: AuthUser = {
-      user_id: userId,
-      usn: isClubWideRole ? `STAFF-${payload.role.slice(0, 3)}` : 'IPDC-REG',
-      full_name: fullName,
-      email,
-      role: payload.role,
-      status: 'ACTIVE',
-      team_name: isClubWideRole ? 'IPDC' : `${payload.section} Team`,
-      section: payload.section,
-      member_id: userId,
-      team_id: isClubWideRole ? null : 'team-web',
-    };
+    let createdUser: AuthUser | null = null;
+    try {
+      const res = await fetch('/__local-auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: fullName,
+          username,
+          email,
+          section: payload.section,
+          role: payload.role,
+          password: payload.password,
+        }),
+      });
+      if (res.status >= 400 && res.status < 500 && res.status !== 404) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(
+          body.error || 'An account with that username or email already exists.'
+        );
+      }
+      if (res.ok) {
+        const body = (await res.json()) as { user?: AuthUser };
+        if (body.user && isUserRole(body.user.role)) {
+          createdUser = body.user;
+        }
+      }
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        (err.message.includes('already exists') || err.message.includes('required'))
+      ) {
+        throw err;
+      }
+      // Fall back to browser localStorage when served statically without Vite middleware.
+    }
+
+    if (!createdUser) {
+      const isClubWideRole = PORTAL_ALLOWED_ROLES.ADMIN.includes(payload.role);
+      const userId = `reg-${Date.now().toString(36)}`;
+      createdUser = {
+        user_id: userId,
+        usn: isClubWideRole ? `STAFF-${payload.role.slice(0, 3)}` : 'IPDC-REG',
+        full_name: fullName,
+        username,
+        email,
+        role: payload.role,
+        status: 'ACTIVE',
+        team_name: isClubWideRole ? 'IPDC' : `${payload.section} Team`,
+        section: payload.section,
+        member_id: userId,
+        team_id: isClubWideRole ? null : 'team-web',
+      };
+    }
 
     const nextAccounts: DemoAccount[] = [
-      ...readRegisteredAccounts(),
+      ...localAccounts,
       {
         identifier: email,
         username,
         password: payload.password,
-        user: newUser,
+        user: createdUser,
       },
     ];
     writeRegisteredAccounts(nextAccounts);
-    return newUser;
+    this.clearFailedAttempts();
+    return createdUser;
   },
 
   saveSession(session: AuthSession): void {

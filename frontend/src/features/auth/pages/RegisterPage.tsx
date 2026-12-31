@@ -267,6 +267,7 @@ export default function RegisterPage() {
                       <input
                         id="reg-email"
                         type="email"
+                        autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="name@gmail.com"
@@ -322,6 +323,7 @@ export default function RegisterPage() {
                         <input
                           id="reg-password"
                           type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Min. 8 chars"
@@ -352,6 +354,7 @@ export default function RegisterPage() {
                         <input
                           id="reg-confirm"
                           type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="Re-enter"

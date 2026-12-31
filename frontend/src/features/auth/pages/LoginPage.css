@@ -15,6 +15,7 @@
   --font-display: "Mona Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   overflow-x: hidden;
   display: flex;
@@ -24,6 +25,16 @@
   font-family: var(--font-sans);
   font-feature-settings: "ss01" 1, "cv01" 1;
   letter-spacing: -0.005em;
+}
+
+@media (min-width: 768px) and (min-height: 540px),
+  (max-width: 767px) and (min-height: 640px) {
+  .ipdc-signin-page {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
 }
 
 /* Decorative background layers */
@@ -178,6 +189,27 @@
   }
 }
 
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .ipdc-sunrise-horizon-haze {
+    width: clamp(410px, 43vw, 520px);
+  }
+
+  .ipdc-sunrise-sun {
+    left: calc(-12px + clamp(390px, 41vw, 500px) * 0.391);
+  }
+
+  .ipdc-bg-ocean-back,
+  .ipdc-bg-ocean-front {
+    width: clamp(390px, 41vw, 500px);
+  }
+
+  .ipdc-bg-orca-wrap {
+    left: calc(-12px + clamp(390px, 41vw, 500px) * 0.391);
+    bottom: clamp(92px, 12vh, 130px);
+    width: clamp(310px, 31vw, 375px);
+  }
+}
+
 @media (min-width: 1280px) {
   .ipdc-bg-orca-wrap {
     left: calc(-12px + clamp(520px, 50vw, 790px) * 0.391);
@@ -214,10 +246,17 @@
   position: absolute;
   top: 0;
   right: 0;
-  width: 460px;
-  height: 300px;
+  width: 200px;
+  height: 138px;
   pointer-events: none;
   z-index: 1;
+}
+
+@media (min-width: 768px) {
+  .ipdc-bg-top-wave {
+    width: clamp(340px, 34vw, 460px);
+    height: clamp(220px, 30vh, 300px);
+  }
 }
 
 .ipdc-bg-bottom-wave {
@@ -226,7 +265,7 @@
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 180px;
+  height: clamp(96px, 17vh, 170px);
   pointer-events: none;
   z-index: 5;
 }
@@ -257,12 +296,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: 12px 18px 6px;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .ipdc-signin-header {
-    padding: 24px 48px;
+    padding: clamp(12px, 2.2vh, 22px) clamp(24px, 3.5vw, 48px);
   }
 }
 
@@ -270,6 +309,11 @@
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+/* Override global App header mobile text-hiding so AuthHeader logo remains visible */
+.ipdc-signin-header .ipdc-header-brand > div:last-child {
+  display: block;
 }
 
 .ipdc-header-brand-divider {
@@ -319,15 +363,16 @@
   position: relative;
   z-index: 10;
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 24px 48px;
+  padding: 4px 18px 14px;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .ipdc-signin-main {
-    padding: 12px 48px 56px;
+    padding: clamp(4px, 1vh, 12px) clamp(24px, 3.5vw, 48px) clamp(14px, 2.8vh, 30px);
   }
 }
 
@@ -336,13 +381,20 @@
   max-width: 1400px;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 40px;
+  gap: 14px;
   align-items: center;
+}
+
+@media (min-width: 768px) {
+  .ipdc-signin-container {
+    grid-template-columns: 1fr minmax(320px, 370px);
+    gap: 28px;
+  }
 }
 
 @media (min-width: 1024px) {
   .ipdc-signin-container {
-    grid-template-columns: 1.25fr 0.75fr;
+    grid-template-columns: minmax(0, 1.25fr) minmax(335px, 0.75fr);
     gap: 40px;
   }
 }
@@ -352,18 +404,30 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: 6px;
+}
+
+@media (max-width: 767px) {
+  .ipdc-hero-col {
+    padding-right: 48px;
+  }
+}
+
+@media (min-width: 768px) {
+  .ipdc-hero-col {
+    gap: clamp(12px, 2vh, 20px);
+  }
 }
 
 @media (min-width: 1024px) {
   .ipdc-hero-col {
-    padding-left: 440px;
+    padding-left: clamp(335px, 35vw, 420px);
   }
 }
 
 @media (min-width: 1280px) {
   .ipdc-hero-col {
-    padding-left: 550px;
+    padding-left: clamp(460px, 36.5vw, 555px);
   }
 }
 
@@ -377,21 +441,28 @@
 .ipdc-hero-heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 38px;
-  line-height: 1.06;
+  font-size: 25px;
+  line-height: 1.08;
   letter-spacing: -0.03em;
   color: var(--ipdc-black);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .ipdc-hero-heading {
-    font-size: 44px;
+    font-size: clamp(32px, 4.5vw, 42px);
+    line-height: 1.06;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ipdc-hero-heading {
+    font-size: clamp(34px, 5.2vh, 46px);
   }
 }
 
 @media (min-width: 1280px) {
   .ipdc-hero-heading {
-    font-size: 50px;
+    font-size: clamp(36px, 5.4vh, 50px);
   }
 }
 
@@ -408,32 +479,32 @@
 .ipdc-hero-copy {
   margin: 0;
   max-width: 340px;
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.4;
   color: #374151;
 }
 
 .ipdc-feature-list {
-  margin-top: 6px;
-  padding-left: 16px;
+  margin-top: 2px;
+  padding-left: 10px;
   border-left: 1.5px solid #d1d5db;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 6px;
 }
 
 .ipdc-feature-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 15px;
+  gap: 8px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ipdc-ink);
 }
 
 .ipdc-feature-icon {
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   border-radius: 9999px;
   background-color: #e5e7eb;
   color: var(--ipdc-black);
@@ -441,6 +512,29 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .ipdc-hero-copy {
+    font-size: clamp(14px, 2vh, 16px);
+    line-height: 1.55;
+  }
+
+  .ipdc-feature-list {
+    margin-top: 6px;
+    padding-left: 16px;
+    gap: clamp(9px, 1.5vh, 14px);
+  }
+
+  .ipdc-feature-item {
+    gap: 12px;
+    font-size: clamp(13.5px, 1.9vh, 15px);
+  }
+
+  .ipdc-feature-icon {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 /* Sign In Card */
@@ -453,18 +547,32 @@
   position: relative;
   width: 100%;
   max-width: 385px;
-  margin-top: 28px;
+  margin-top: clamp(20px, 3vh, 28px);
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.96) 50%, rgba(255, 255, 255, 0.99) 100%);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(229, 231, 235, 0.95);
   border-radius: 24px;
-  padding: 48px 26px 24px;
+  padding: clamp(38px, 5.2vh, 48px) 26px clamp(16px, 2.5vh, 24px);
   box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.16);
 }
 
 @media (min-width: 640px) {
   .ipdc-signin-card {
-    padding: 50px 30px 26px;
+    padding: clamp(40px, 5.4vh, 50px) 30px clamp(18px, 2.6vh, 26px);
+  }
+}
+
+.ipdc-signin-card:not(.ipdc-register-card-mod) {
+  padding: 34px 18px 16px;
+  margin-top: 20px;
+  border-radius: 20px;
+}
+
+@media (min-width: 768px) {
+  .ipdc-signin-card:not(.ipdc-register-card-mod) {
+    margin-top: clamp(20px, 3vh, 28px);
+    border-radius: 24px;
+    padding: clamp(40px, 5.4vh, 50px) 30px clamp(18px, 2.6vh, 26px);
   }
 }
 
@@ -487,6 +595,44 @@
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+@media (max-width: 767px) {
+  .ipdc-card-emblem {
+    --stage-size: 46px;
+    top: -27px;
+    width: 58px;
+    height: 58px;
+    padding: 5px;
+  }
+
+  .ipdc-signin-card:not(.ipdc-register-card-mod) .ipdc-card-title {
+    font-size: 23px;
+  }
+
+  .ipdc-signin-card:not(.ipdc-register-card-mod) .ipdc-card-subtitle {
+    margin: 2px 0 10px;
+    font-size: 12px;
+  }
+
+  .ipdc-signin-card:not(.ipdc-register-card-mod) .ipdc-signin-form {
+    gap: 8px;
+  }
+
+  .ipdc-signin-card:not(.ipdc-register-card-mod) .ipdc-form-input {
+    padding: 8px 12px 8px 36px;
+    font-size: 13px;
+  }
+
+  .ipdc-signin-card:not(.ipdc-register-card-mod) .ipdc-or-divider {
+    margin: 7px 0;
+  }
+
+  .ipdc-signin-card:not(.ipdc-register-card-mod) .ipdc-btn-primary,
+  .ipdc-signin-card:not(.ipdc-register-card-mod) .ipdc-btn-outline {
+    padding: 9px 16px;
+    font-size: 13px;
+  }
 }
 
 .ipdc-card-emblem:hover {
@@ -654,18 +800,28 @@
   transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.64, 1) 0.64s;
 }
 
+@media (min-width: 1024px) and (max-height: 700px) {
+  .ipdc-card-emblem {
+    --stage-size: 50px;
+    top: -31px;
+    width: 64px;
+    height: 64px;
+    padding: 6px;
+  }
+}
+
 .ipdc-card-title {
   margin: 0;
   text-align: center;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: clamp(24px, 3.6vh, 30px);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--ipdc-black);
 }
 
 .ipdc-card-subtitle {
-  margin: 4px 0 18px;
+  margin: 3px 0 clamp(10px, 2vh, 18px);
   text-align: center;
   font-size: 13px;
   color: var(--ipdc-muted);
@@ -674,7 +830,7 @@
 .ipdc-signin-form {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: clamp(9px, 1.5vh, 13px);
 }
 
 .ipdc-form-group {
@@ -704,7 +860,7 @@
 
 .ipdc-form-input {
   width: 100%;
-  padding: 10px 12px 10px 38px;
+  padding: clamp(8px, 1.25vh, 10px) 12px clamp(8px, 1.25vh, 10px) 38px;
   font-size: 13.5px;
   color: var(--ipdc-black);
   background-color: var(--ipdc-white);
@@ -856,22 +1012,15 @@
 }
 
 .ipdc-btn-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
   margin-top: 2px;
-  padding: 11px 18px;
+  padding: clamp(9px, 1.35vh, 11px) 18px;
   border: none;
   border-radius: 9999px;
   background-color: var(--ipdc-black);
-  background-image: radial-gradient(
-    ellipse 50% 100% at 50% 100%,
-    #fb923c 0%,
-    #f97316 58%,
-    #ea580c 98.5%,
-    transparent 100%
-  );
-  background-repeat: no-repeat;
-  background-position: 50% 100%;
-  background-size: 0% 0%;
   color: var(--ipdc-white);
   font-size: 14px;
   font-weight: 600;
@@ -882,30 +1031,38 @@
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(10, 10, 10, 0.14);
   transition:
-    background-size 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.15s ease-out,
-    box-shadow 0.16s ease-out;
+    transform 0.75s cubic-bezier(0.42, 0, 0.58, 1),
+    box-shadow 0.95s cubic-bezier(0.42, 0, 0.58, 1);
+}
+
+.ipdc-btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 100%, #fb923c 0%, #f97316 55%, #ea580c 100%);
+  clip-path: circle(0% at 50% 100%);
+  transition: clip-path 1.05s cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 .ipdc-btn-primary > svg {
-  transition: transform 0.15s ease-out;
+  transition: transform 0.75s cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 .ipdc-btn-primary:hover:not(:disabled) {
-  background-size: 260% 280%;
   transform: translateY(-2px);
   box-shadow:
     0 12px 26px -6px rgba(249, 115, 22, 0.55),
     0 4px 10px rgba(234, 88, 12, 0.28);
-  transition:
-    background-size 0.65s cubic-bezier(0.42, 0, 0.58, 1),
-    transform 0.5s cubic-bezier(0.42, 0, 0.58, 1),
-    box-shadow 0.6s cubic-bezier(0.42, 0, 0.58, 1);
+}
+
+.ipdc-btn-primary:hover:not(:disabled)::before {
+  clip-path: circle(105% at 50% 100%);
 }
 
 .ipdc-btn-primary:hover:not(:disabled) > svg:last-of-type {
   transform: translateX(4px);
-  transition: transform 0.5s cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 .ipdc-btn-primary:active:not(:disabled) {
@@ -922,7 +1079,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 12px 0;
+  margin: clamp(8px, 1.4vh, 12px) 0;
   font-size: 12px;
   color: var(--ipdc-muted);
 }
@@ -936,21 +1093,14 @@
 }
 
 .ipdc-btn-outline {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
-  padding: 10.5px 18px;
+  padding: clamp(8.5px, 1.3vh, 10.5px) 18px;
   border: 1.5px solid var(--ipdc-ink);
   border-radius: 9999px;
   background-color: var(--ipdc-white);
-  background-image: radial-gradient(
-    ellipse 50% 100% at 50% 100%,
-    #fb923c 0%,
-    #f97316 58%,
-    #ea580c 98.5%,
-    transparent 100%
-  );
-  background-repeat: no-repeat;
-  background-position: 50% 100%;
-  background-size: 0% 0%;
   color: var(--ipdc-black);
   font-size: 13.5px;
   font-weight: 600;
@@ -962,36 +1112,42 @@
   cursor: pointer;
   box-shadow: 0 1px 3px rgba(10, 10, 10, 0.06);
   transition:
-    background-size 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.15s ease-out,
-    box-shadow 0.16s ease-out,
-    border-color 0.16s ease-out,
-    color 0.15s ease-out;
+    transform 0.75s cubic-bezier(0.42, 0, 0.58, 1),
+    box-shadow 0.95s cubic-bezier(0.42, 0, 0.58, 1),
+    border-color 0.9s ease-in-out,
+    color 0.75s ease-in-out;
+}
+
+.ipdc-btn-outline::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 100%, #fb923c 0%, #f97316 55%, #ea580c 100%);
+  clip-path: circle(0% at 50% 100%);
+  transition: clip-path 1.05s cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 .ipdc-btn-outline > svg {
-  transition: transform 0.15s ease-out;
+  transition: transform 0.75s cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 .ipdc-btn-outline:hover {
-  background-size: 260% 280%;
   border-color: #f97316;
   color: var(--ipdc-white);
   transform: translateY(-2px);
   box-shadow:
     0 12px 26px -6px rgba(249, 115, 22, 0.48),
     0 4px 10px rgba(234, 88, 12, 0.24);
-  transition:
-    background-size 0.65s cubic-bezier(0.42, 0, 0.58, 1),
-    transform 0.5s cubic-bezier(0.42, 0, 0.58, 1),
-    box-shadow 0.6s cubic-bezier(0.42, 0, 0.58, 1),
-    border-color 0.55s ease-in-out,
-    color 0.5s ease-in-out;
+}
+
+.ipdc-btn-outline:hover::before {
+  clip-path: circle(105% at 50% 100%);
 }
 
 .ipdc-btn-outline:hover > svg:last-of-type {
   transform: translateX(4px);
-  transition: transform 0.5s cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 .ipdc-btn-outline:active {
