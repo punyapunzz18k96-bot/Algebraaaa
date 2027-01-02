@@ -23,9 +23,13 @@ import projectsPreview from '../../assets/previews/projects.svg';
 import projectsLiveVideo from '../../assets/previews/projects-live.mp4';
 import teamsPreview from '../../assets/previews/teams.svg';
 import tasksPreview from '../../assets/previews/tasks.svg';
+import tasksLiveVideo from '../../assets/previews/tasks-live.mp4';
 import attendancePreview from '../../assets/previews/attendance.svg';
+import attendanceLiveVideo from '../../assets/previews/attendance-live.mp4';
 import meetingsPreview from '../../assets/previews/meetings.svg';
+import meetingsLiveVideo from '../../assets/previews/meetings-live.mp4';
 import documentsPreview from '../../assets/previews/documents.svg';
+import documentsLiveVideo from '../../assets/previews/documents-live.mp4';
 import analyticsPreview from '../../assets/previews/analytics.svg';
 import analyticsLiveVideo from '../../assets/previews/analytics-live.mp4';
 import announcementsPreview from '../../assets/previews/announcements.svg';
@@ -60,10 +64,10 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, image: dashboardPreview, video: dashboardLiveVideo, allowedRoles: ALL_ROLES },
   { to: '/projects', label: 'Projects', icon: FolderKanban, image: projectsPreview, video: projectsLiveVideo, allowedRoles: ALL_ROLES },
   { to: '/teams', label: 'Members Directory', icon: Users, image: teamsPreview, allowedRoles: MANAGEMENT_ROLES },
-  { to: '/tasks', label: 'Tasks & Progress', icon: CheckSquare, image: tasksPreview, allowedRoles: ALL_ROLES },
-  { to: '/attendance', label: 'Attendance & Leave', icon: Camera, image: attendancePreview, allowedRoles: ALL_ROLES },
-  { to: '/meetings', label: 'Meetings', icon: Calendar, image: meetingsPreview, allowedRoles: ALL_ROLES },
-  { to: '/documents', label: 'Documents', icon: FileText, image: documentsPreview, allowedRoles: ALL_ROLES },
+  { to: '/tasks', label: 'Tasks & Progress', icon: CheckSquare, image: tasksPreview, video: tasksLiveVideo, allowedRoles: ALL_ROLES },
+  { to: '/attendance', label: 'Attendance & Leave', icon: Camera, image: attendancePreview, video: attendanceLiveVideo, allowedRoles: ALL_ROLES },
+  { to: '/meetings', label: 'Meetings', icon: Calendar, image: meetingsPreview, video: meetingsLiveVideo, allowedRoles: ALL_ROLES },
+  { to: '/documents', label: 'Documents', icon: FileText, image: documentsPreview, video: documentsLiveVideo, allowedRoles: ALL_ROLES },
   { to: '/analytics', label: 'Analytics & Reports', icon: BarChart3, image: analyticsPreview, video: analyticsLiveVideo, allowedRoles: ALL_ROLES },
   { to: '/announcements', label: 'Announcements', icon: Megaphone, image: announcementsPreview, video: announcementsLiveVideo, allowedRoles: ALL_ROLES },
   { to: '/notifications', label: 'Notifications', icon: Bell, image: notificationsPreview, video: notificationsLiveVideo, allowedRoles: ALL_ROLES },
